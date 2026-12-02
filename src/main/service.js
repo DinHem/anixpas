@@ -18,6 +18,7 @@ const commentsApi = require('./api/comments.js');
 const bookmarksApi = require('./api/bookmarks.js');
 const videosApi = require('./api/videos.js');
 const relatedApi = require('./api/related.js');
+const collectionsApi = require('./api/collections.js');
 const votesApi = require('./api/votes.js');
 const profileApi = require('./api/profile.js');
 const historyApi = require('./api/history.js');
@@ -193,6 +194,26 @@ async function getRelated(groupId, page) {
   return relatedApi.getRelated(groupId, page);
 }
 
+/** Витрина коллекций. */
+async function getCollectionHub() {
+  return collectionsApi.getHub();
+}
+
+/** Карточка коллекции. */
+async function getCollection(id) {
+  return collectionsApi.getCollection(id);
+}
+
+/** Релизы коллекции. */
+async function getCollectionReleases(id, page) {
+  return collectionsApi.getReleases(id, page);
+}
+
+/** Поиск коллекций. */
+async function searchCollections(query, page) {
+  return collectionsApi.search(query, page);
+}
+
 /** Закладки пользователя. */
 async function getBookmarks(status, page, sort) {
   return bookmarksApi.getList(status, page, sort);
@@ -269,6 +290,10 @@ module.exports = {
   getFavorites,
   getReleaseVideos,
   getRelated,
+  getCollectionHub,
+  getCollection,
+  getCollectionReleases,
+  searchCollections,
   getMyVotes,
   setListStatus,
   setFavorite,

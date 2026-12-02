@@ -580,6 +580,31 @@ function registerIpc() {
     );
   });
 
+  register(CHANNELS.COLLECTION_HUB, async (payload) => {
+    if (!validators.isNoArgs(payload)) return fail('invalid_args');
+    return ok(await service.getCollectionHub());
+  });
+
+  register(CHANNELS.COLLECTION, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isId(payload.id)) return fail('invalid_args');
+    return ok(await service.getCollection(payload.id));
+  });
+
+  register(CHANNELS.COLLECTION_RELEASES, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isId(payload.id)) return fail('invalid_args');
+    if (!validators.isPage(payload.page ?? 0)) return fail('invalid_args');
+    return ok(await service.getCollectionReleases(payload.id, payload.page ?? 0));
+  });
+
+  register(CHANNELS.COLLECTION_SEARCH, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isQuery(payload.query)) return fail('invalid_args');
+    if (!validators.isPage(payload.page ?? 0)) return fail('invalid_args');
+    return ok(await service.searchCollections(payload.query.trim(), payload.page ?? 0));
+  });
+
   register(CHANNELS.UPDATER_CHANGELOG, async (payload) => {
     if (!validators.isNoArgs(payload)) return fail('invalid_args');
     return ok(await updater.changelog());

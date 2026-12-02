@@ -91,6 +91,18 @@ export const bridge = {
   favorites: (page = 0) => unwrap(api.favorites(page)),
   videos: (releaseId, page = 0) => unwrap(api.videos(releaseId, page)),
   related: (groupId, page = 0) => unwrap(api.related(groupId, page)),
+  /** Витрина коллекций: weekly, my, recommended. */
+  collectionHub: () => unwrap(api.collectionHub()),
+
+  /** @param {number} id */
+  collection: (id) => unwrap(api.collection(id)),
+
+  /** @param {number} id @param {number} [page] */
+  collectionReleases: (id, page = 0) => unwrap(api.collectionReleases(id, page)),
+
+  /** @param {string} query @param {number} [page] */
+  collectionsSearch: (query, page = 0) => unwrap(api.collectionsSearch(query, page)),
+
   votes: (profileId, page = 0, sort = 1) => unwrap(api.votes(profileId, page, sort)),
   openExternal: (url) => unwrap(api.openExternal(url)),
 

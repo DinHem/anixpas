@@ -317,6 +317,27 @@ async function runApiSmoke() {
   );
 
   results.push(
+    await check('коллекции: витрина и релизы', async () => {
+      const hub = await service.getCollectionHub();
+      console.log(`[api-smoke]   неделя: ${hub.weekly.length}, мои: ${hub.my.length}, рекомендации: ${hub.recommended.length}`);
+
+      const first = hub.weekly[0];
+      if (!first) return false;
+
+      const card = await service.getCollection(first.id);
+      const releases = await service.getCollectionReleases(first.id, 0);
+      console.log(
+        `[api-smoke]   «${card.title}»: ${card.releaseCount} релизов, ${card.favoritesCount} в избранном, на странице ${releases.items.length}`
+      );
+
+      const search = await service.searchCollections('романтика', 0);
+      console.log(`[api-smoke]   поиск «романтика»: всего ${search.total}`);
+
+      return hub.weekly.length > 0 && card.id === first.id && search.total > 0;
+    })
+  );
+
+  results.push(
     await check('настройки: запись и чтение', async () => {
       const settings = require('./settings.js');
       const before = (await settings.getAll()).playerRate;

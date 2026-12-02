@@ -20,6 +20,7 @@
     { id: 'catalog', label: 'Каталог', icon: 'catalog' },
     { id: 'search', label: 'Поиск', icon: 'search' },
     { id: 'bookmarks', label: 'Закладки', icon: 'bookmark' },
+    { id: 'collections', label: 'Коллекции', icon: 'layers' },
     { id: 'status', label: 'Статус', icon: 'info' },
   ];
 </script>

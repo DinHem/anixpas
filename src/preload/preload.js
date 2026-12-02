@@ -28,6 +28,10 @@ const ALLOWED_CHANNELS = new Set([
   'favorites:list',
   'videos:list',
   'related:list',
+  'collections:hub',
+  'collections:get',
+  'collections:releases',
+  'collections:search',
   'votes:list',
   'shell:open',
   'bookmarks:set-list',
@@ -111,6 +115,11 @@ contextBridge.exposeInMainWorld('anixpas', {
   favorites: (page) => invoke('favorites:list', { page }),
   videos: (releaseId, page) => invoke('videos:list', { releaseId, page }),
   related: (groupId, page) => invoke('related:list', { groupId, page }),
+
+  collectionHub: () => invoke('collections:hub'),
+  collection: (id) => invoke('collections:get', { id }),
+  collectionReleases: (id, page = 0) => invoke('collections:releases', { id, page }),
+  collectionsSearch: (query, page = 0) => invoke('collections:search', { query, page }),
   votes: (profileId, page, sort) => invoke('votes:list', { profileId, page, sort }),
   openExternal: (url) => invoke('shell:open', { url }),
   setListStatus: (releaseId, status) =>

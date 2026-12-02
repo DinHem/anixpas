@@ -10,6 +10,8 @@
   import Bookmarks from './views/Bookmarks.svelte';
   import Profile from './views/Profile.svelte';
   import Votes from './views/Votes.svelte';
+  import Collections from './views/Collections.svelte';
+  import Collection from './views/Collection.svelte';
   import UpdateBanner from './components/UpdateBanner.svelte';
   import { checkForUpdates } from './lib/updates.svelte.js';
   import { bridge } from './lib/bridge.js';
@@ -17,6 +19,8 @@
   /** @type {'catalog'|'search'|'bookmarks'|'profile'|'status'|'release'|'watch'} */
   let view = $state('catalog');
   let releaseId = $state(0);
+  /** Открытая коллекция. */
+  let collectionId = $state(0);
   /** Отладочный автозапуск первой серии (#player:id). */
   let autoPlay = $state(false);
   /** Откуда пришли в карточку — чтобы «назад» вернул туда же. */
@@ -68,6 +72,15 @@
   /** @param {number} id @param {number|null} status @param {boolean} favorite */
   function applyListChange(id, status, favorite) {
     listPatch = { id, listStatus: status, isFavorite: favorite, seq: (listPatch ? listPatch.seq : 0) + 1 };
+  }
+
+  /** @param {number} id */
+  async function openCollection(id) {
+    rememberScroll(mainEl);
+    previousView = view === 'collection' ? previousView : 'collections';
+    collectionId = id;
+    view = 'collection';
+    await restoreScroll();
   }
 
   /** @param {number} id */
@@ -128,6 +141,11 @@
       autoPlay = match[1] === 'player';
     } else if (hash === 'auth') {
       showAuth = true;
+    } else if (hash === 'collections') {
+      view = 'collections';
+    } else if (/^collection:\d+$/.test(hash)) {
+      collectionId = Number(hash.split(':')[1]);
+      view = 'collection';
     } else if (['search', 'profile', 'bookmarks', 'status'].includes(hash)) {
       view = hash;
     }
@@ -160,6 +178,9 @@
       } else if (view === 'votes') {
         event.preventDefault();
         navigate('profile');
+      } else if (view === 'collection') {
+        event.preventDefault();
+        navigate('collections');
       } else if (view === 'status') {
         event.preventDefault();
         navigate('catalog');
@@ -232,7 +253,17 @@
       <Search onOpen={openRelease} patch={listPatch} />
     </div>
 
-    {#if view === 'profile'}
+    {#if view === 'collections'}
+      <Collections onOpen={openCollection} onOpenRelease={openRelease} />
+    {:else if view === 'collection'}
+      {#key collectionId}
+        <Collection
+          id={collectionId}
+          onBack={() => navigate('collections')}
+          onOpenRelease={openRelease}
+        />
+      {/key}
+    {:else if view === 'profile'}
       <Profile
         {auth}
         onLogin={() => (showAuth = true)}
