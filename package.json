@@ -7,6 +7,7 @@
   "main": "src/main/main.js",
   "scripts": {
     "build:renderer": "rollup -c",
+    "dev": "node scripts/dev.mjs",
     "start": "npm run build:renderer && electron-forge start",
     "package": "npm run build:renderer && electron-forge package",
     "make": "npm run make:nsis",
