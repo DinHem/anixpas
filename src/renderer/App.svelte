@@ -32,6 +32,13 @@
   /** Сохранённые позиции прокрутки для экранов, которые остаются в памяти. */
   let catalogScroll = 0;
   let searchScroll = 0;
+  let collectionsScroll = 0;
+
+  /**
+   * Витрина коллекций монтируется при первом заходе и дальше живёт в DOM:
+   * иначе возврат из коллекции убивал бы поиск вместе с результатами.
+   */
+  let collectionsMounted = $state(false);
 
   /** @type {HTMLElement|null} */
   let mainEl = null;
@@ -50,6 +57,7 @@
     if (!el) return;
     if (view === 'catalog') catalogScroll = el.scrollTop;
     else if (view === 'search') searchScroll = el.scrollTop;
+    else if (view === 'collections') collectionsScroll = el.scrollTop;
   }
 
   /** Восстанавливает прокрутку после перерисовки. */
@@ -58,6 +66,7 @@
     if (!mainEl) return;
     if (view === 'catalog') mainEl.scrollTop = catalogScroll;
     else if (view === 'search') mainEl.scrollTop = searchScroll;
+    else if (view === 'collections') mainEl.scrollTop = collectionsScroll;
     else mainEl.scrollTop = 0;
   }
 
@@ -65,6 +74,7 @@
   async function navigate(next) {
     rememberScroll(mainEl);
     if (next === 'catalog' && view !== 'catalog') catalogRefresh += 1;
+    if (next === 'collections') collectionsMounted = true;
     view = next;
     await restoreScroll();
   }
@@ -78,6 +88,7 @@
   async function openCollection(id) {
     rememberScroll(mainEl);
     previousView = view === 'collection' ? previousView : 'collections';
+    collectionsMounted = true;
     collectionId = id;
     view = 'collection';
     await restoreScroll();
@@ -142,8 +153,10 @@
     } else if (hash === 'auth') {
       showAuth = true;
     } else if (hash === 'collections') {
+      collectionsMounted = true;
       view = 'collections';
     } else if (/^collection:\d+$/.test(hash)) {
+      collectionsMounted = true;
       collectionId = Number(hash.split(':')[1]);
       view = 'collection';
     } else if (['search', 'profile', 'bookmarks', 'status'].includes(hash)) {
@@ -233,7 +246,7 @@
   <main
     class="main"
     class:full={view === 'watch'}
-    class:narrow={view === 'release' || view === 'profile'}
+    class:narrow={view === 'release' || view === 'profile' || view === 'collections' || view === 'collection'}
     bind:this={mainEl}
   >
     <!--
@@ -253,9 +266,13 @@
       <Search onOpen={openRelease} patch={listPatch} />
     </div>
 
-    {#if view === 'collections'}
-      <Collections onOpen={openCollection} onOpenRelease={openRelease} />
-    {:else if view === 'collection'}
+    {#if collectionsMounted}
+      <div class="keepalive" class:inactive={view !== 'collections'}>
+        <Collections onOpen={openCollection} />
+      </div>
+    {/if}
+
+    {#if view === 'collection'}
       {#key collectionId}
         <Collection
           id={collectionId}

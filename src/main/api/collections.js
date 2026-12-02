@@ -100,6 +100,26 @@ async function getReleases(id, page = 0) {
 }
 
 /**
+ * Все коллекции с категорией.
+ *
+ * `sort` — это категория, а не сортировка:
+ *   3 — популярные за неделю (2496), 2 — популярные (10974), 4 — новые (207).
+ * Значение 0 отдаёт всё подряд без порядка (150 777, впереди мусор) — не используем.
+ *
+ * @param {number} sort
+ * @param {number} page
+ */
+async function getAll(sort = 3, page = 0) {
+  const json = await anixart.call(`/collection/all/${page}?sort=${sort}`, { timeoutMs: 15_000 });
+  const content = Array.isArray(json.content) ? json.content : [];
+
+  return {
+    items: content.map(toCollection).filter(Boolean),
+    total: Number(json.total_count) || 0,
+  };
+}
+
+/**
  * Поиск коллекций по названию.
  * @param {string} query
  * @param {number} page
@@ -119,4 +139,4 @@ async function search(query, page = 0) {
   };
 }
 
-module.exports = { getHub, getCollection, getReleases, search, toCollection };
+module.exports = { getHub, getAll, getCollection, getReleases, search, toCollection };

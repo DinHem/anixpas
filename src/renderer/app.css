@@ -4190,20 +4190,59 @@ button.primary:hover:not(:disabled) {
   font-weight: 650;
 }
 
+/* Карусель: ровно 5 плиток в ряд на любой ширине */
+.coll-carousel {
+  position: relative;
+}
+
 .coll-row {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(280px, 320px);
+  grid-auto-columns: calc((100% - 4 * var(--s-4)) / 5);
   gap: var(--s-4);
   overflow-x: auto;
-  padding-bottom: var(--s-4);
+  padding-bottom: 2px;
   scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.coll-row::-webkit-scrollbar {
+  display: none;
 }
 
 .coll-row > * {
   scroll-snap-align: start;
   align-self: start;
+}
+
+.coll-arrow {
+  position: absolute;
+  top: 30%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background: rgba(16, 18, 23, 0.86);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.coll-arrow:hover {
+  border-color: var(--accent-line);
+}
+
+.coll-arrow.left {
+  left: 2px;
+  rotate: 180deg;
+}
+
+.coll-arrow.right {
+  right: 2px;
 }
 
 .coll-card.wide .coll-title {
@@ -4212,8 +4251,51 @@ button.primary:hover:not(:disabled) {
 
 .coll-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: var(--s-4);
+}
+
+/* Селект категории над лентой */
+.coll-feed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-4);
+}
+
+.coll-feed-total {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.coll-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.coll-select select {
+  appearance: none;
+  height: 34px;
+  padding: 0 32px 0 var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.coll-select .icon {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: var(--muted);
+}
+
+.coll-sentinel {
+  height: 1px;
 }
 
 /* Карточка коллекции */
@@ -4319,6 +4401,12 @@ button.primary:hover:not(:disabled) {
   font-size: var(--fs-sm);
   color: var(--muted);
   min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.coll-meta > span:last-child {
+  flex: none;
 }
 
 .coll-author {

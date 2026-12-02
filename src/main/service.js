@@ -199,6 +199,11 @@ async function getCollectionHub() {
   return collectionsApi.getHub();
 }
 
+/** Все коллекции с категорией (3 — за неделю, 2 — популярные, 4 — новые). */
+async function getCollectionsAll(sort, page) {
+  return collectionsApi.getAll(sort, page);
+}
+
 /** Карточка коллекции. */
 async function getCollection(id) {
   return collectionsApi.getCollection(id);
@@ -291,6 +296,7 @@ module.exports = {
   getReleaseVideos,
   getRelated,
   getCollectionHub,
+  getCollectionsAll,
   getCollection,
   getCollectionReleases,
   searchCollections,

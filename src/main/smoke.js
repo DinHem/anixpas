@@ -333,7 +333,10 @@ async function runApiSmoke() {
       const search = await service.searchCollections('романтика', 0);
       console.log(`[api-smoke]   поиск «романтика»: всего ${search.total}`);
 
-      return hub.weekly.length > 0 && card.id === first.id && search.total > 0;
+      const feed = await service.getCollectionsAll(4, 0);
+      console.log(`[api-smoke]   лента «новые»: всего ${feed.total}, на странице ${feed.items.length}`);
+
+      return hub.weekly.length > 0 && card.id === first.id && search.total > 0 && feed.total > 0;
     })
   );
 

@@ -2,22 +2,22 @@
   /**
    * Коллекции: витрина.
    *
-   * Три секции, как в оригинале: «Популярные за неделю», «Созданные вами»,
-   * «Под ваш вкус». Всё приходит из /collection/hub. Создание коллекций — отдельный
-   * этап, поэтому кнопки «Новая» здесь пока нет.
+   * Сверху три карусели из /collection/hub, ниже — лента всех коллекций
+   * с категориями. Экран живёт в DOM (keepalive в App), поэтому поиск
+   * и прокрутка переживают заход в коллекцию и возврат.
    */
   import { onMount } from 'svelte';
   import { bridge } from '../lib/bridge.js';
   import Icon from '../components/Icon.svelte';
   import CollectionCard from '../components/CollectionCard.svelte';
+  import CollectionRow from '../components/CollectionRow.svelte';
 
   /**
    * @type {{
    *   onOpen: (id: number) => void,
-   *   onOpenRelease: (id: number) => void,
    * }}
    */
-  let { onOpen, onOpenRelease } = $props();
+  let { onOpen } = $props();
 
   /** @type {{weekly: any[], my: any[], recommended: any[], myCount: number}} */
   let hub = $state({ weekly: [], my: [], recommended: [], myCount: 0 });
@@ -32,6 +32,29 @@
   let searched = $state(false);
   let resultPage = $state(0);
   let resultTotal = $state(0);
+
+  /**
+   * Лента всех коллекций. `sort` — категория, а не сортировка:
+   * 3 — за неделю, 2 — популярные, 4 — новые.
+   */
+  const CATEGORIES = [
+    { id: 3, label: 'Популярные за неделю' },
+    { id: 2, label: 'Популярные' },
+    { id: 4, label: 'Новые' },
+  ];
+
+  let category = $state(3);
+  /** Категория, для которой лента уже загружена: сам `category` меняется bind-ом раньше события. */
+  let loadedCategory = 3;
+  /** @type {any[]} */
+  let feed = $state([]);
+  let feedPage = $state(0);
+  let feedTotal = $state(0);
+  let feedLoading = $state(false);
+  let feedDone = $state(false);
+
+  /** @type {HTMLElement|null} */
+  let sentinel = $state(null);
 
   let searchTimer = null;
 
@@ -48,24 +71,65 @@
     }
   }
 
-  onMount(loadHub);
+  async function loadFeed(reset = false) {
+    if (feedLoading) return;
+    if (!reset && feedDone) return;
 
-  async function loadMoreResults() {
-    if (searching) return;
+    feedLoading = true;
 
-    searching = true;
     try {
-      const data = await bridge.collectionsSearch(query.trim(), resultPage + 1);
-      const seen = new Set(results.map((item) => item.id));
-      results = [...results, ...data.items.filter((item) => !seen.has(item.id))];
-      resultPage += 1;
-      resultTotal = data.total;
+      const page = reset ? 0 : feedPage;
+      const data = await bridge.collectionsAll(category, page);
+      feedTotal = data.total;
+
+      if (reset) {
+        feed = data.items;
+      } else {
+        // Страницы иногда пересекаются — дедупликация по id.
+        const seen = new Set(feed.map((item) => item.id));
+        feed = [...feed, ...data.items.filter((item) => !seen.has(item.id))];
+      }
+
+      feedPage = page + 1;
+      feedDone = data.items.length === 0 || feed.length >= data.total;
     } catch {
-      /* оставляем как есть */
+      feedDone = true;
     } finally {
-      searching = false;
+      feedLoading = false;
     }
   }
+
+  /** @param {number} id */
+  function switchCategory(id) {
+    if (loadedCategory === id) return;
+    loadedCategory = id;
+    category = id;
+    feed = [];
+    feedPage = 0;
+    feedTotal = 0;
+    feedDone = false;
+    loadFeed(true);
+  }
+
+  onMount(() => {
+    loadHub();
+    loadFeed(true);
+  });
+
+  // Подгрузка ленты при подходе к низу.
+  $effect(() => {
+    if (!sentinel || searched) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadFeed();
+      },
+      { rootMargin: '500px' }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  });
 
   /** @param {string} value */
   function scheduleSearch(value) {
@@ -93,6 +157,28 @@
       }
     }, 450);
   }
+
+  async function loadMoreResults() {
+    if (searching) return;
+
+    searching = true;
+    try {
+      const data = await bridge.collectionsSearch(query.trim(), resultPage + 1);
+      const seen = new Set(results.map((item) => item.id));
+      results = [...results, ...data.items.filter((item) => !seen.has(item.id))];
+      resultPage += 1;
+      resultTotal = data.total;
+    } catch {
+      /* оставляем как есть */
+    } finally {
+      searching = false;
+    }
+  }
+
+  /** Счётчик ленты: «2 494 всего». */
+  const feedTotalLabel = $derived(
+    feedTotal ? `${feedTotal.toLocaleString('ru-RU')} всего` : ''
+  );
 </script>
 
 <div class="catalog-head">
@@ -104,7 +190,7 @@
       type="text"
       placeholder="Поиск коллекций"
       bind:value={query}
-      oninput={(e) => scheduleSearch(e.currentTarget.value)}
+      oninput={(event) => scheduleSearch(event.currentTarget.value)}
     />
   </div>
 </div>
@@ -116,7 +202,7 @@
 {#if searched}
   <section class="coll-section">
     <h3>Найденные коллекции</h3>
-    {#if searching}
+    {#if searching && results.length === 0}
       <p class="meta dim">Ищу…</p>
     {:else if results.length === 0}
       <p class="meta dim">Ничего не нашлось</p>
@@ -134,43 +220,56 @@
       {/if}
     {/if}
   </section>
-{:else if loading}
-  <p class="meta dim">Загружаю коллекции…</p>
 {:else}
-  {#if hub.weekly.length}
+  {#if loading}
+    <p class="meta dim">Загружаю коллекции…</p>
+  {:else}
+    {#if hub.my.length}
+      <section class="coll-section">
+        <h3>Созданные вами</h3>
+        <CollectionRow items={hub.my} onOpen={onOpen} />
+      </section>
+    {/if}
+
+    {#if hub.weekly.length}
+      <section class="coll-section">
+        <h3>Популярные за неделю</h3>
+        <CollectionRow items={hub.weekly} onOpen={onOpen} />
+      </section>
+    {/if}
+
+    {#if hub.recommended.length}
+      <section class="coll-section">
+        <h3>Под ваш вкус</h3>
+        <CollectionRow items={hub.recommended} onOpen={onOpen} />
+      </section>
+    {/if}
+
     <section class="coll-section">
-      <h3>Популярные за неделю</h3>
-      <div class="coll-row">
-        {#each hub.weekly as item (item.id)}
-          <CollectionCard collection={item} onOpen={onOpen} wide />
+      <div class="coll-feed-head">
+        <span class="coll-feed-total">{feedTotalLabel}</span>
+
+        <label class="coll-select">
+          <select bind:value={category} onchange={() => switchCategory(category)}>
+            {#each CATEGORIES as item (item.id)}
+              <option value={item.id}>{item.label}</option>
+            {/each}
+          </select>
+          <Icon name="chevron-down" size={14} />
+        </label>
+      </div>
+
+      <div class="coll-grid">
+        {#each feed as item (item.id)}
+          <CollectionCard collection={item} onOpen={onOpen} />
         {/each}
       </div>
-    </section>
-  {/if}
 
-  {#if hub.my.length}
-    <section class="coll-section">
-      <h3>Созданные вами</h3>
-      <div class="coll-row">
-        {#each hub.my as item (item.id)}
-          <CollectionCard collection={item} onOpen={onOpen} wide />
-        {/each}
-      </div>
-    </section>
-  {/if}
+      {#if feedLoading}
+        <p class="meta dim">Загружаю…</p>
+      {/if}
 
-  {#if hub.recommended.length}
-    <section class="coll-section">
-      <h3>Под ваш вкус</h3>
-      <div class="coll-row">
-        {#each hub.recommended as item (item.id)}
-          <CollectionCard collection={item} onOpen={onOpen} wide />
-        {/each}
-      </div>
+      <div class="coll-sentinel" bind:this={sentinel}></div>
     </section>
-  {/if}
-
-  {#if !hub.weekly.length && !hub.my.length && !hub.recommended.length}
-    <p class="meta dim">Пока пусто</p>
   {/if}
 {/if}
