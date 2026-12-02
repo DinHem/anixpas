@@ -31,6 +31,7 @@
     'chevron-right': 'M9 5l7 7-7 7',
     'chevron-down': 'M5 9l7 7 7-7',
     'chevron-up': 'M5 15l7-7 7 7',
+    shuffle: 'M18 4h3v3M21 4l-6 6M6 20H3v-3M3 20l6-6M18 20h3v-3M21 20l-6-6M6 4H3v3M3 4l6 6',
     fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
     filter: 'M4 6h16M7 12h10M10 18h4',
     user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',

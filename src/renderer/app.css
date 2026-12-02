@@ -4961,3 +4961,197 @@ button.primary:hover:not(:disabled) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ---------- закладки: шапка, вкладки, панель ---------- */
+
+.bm-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.bm-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bm-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--panel-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.bm-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bm-head-text {
+  min-width: 0;
+}
+
+.bm-head-text h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.bm-head-text p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 140ms, border-color 140ms;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* Десять вкладок в одну строку: на узком окне — горизонтальный скролл без полосы. */
+.bm-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bm-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.bm-tabs .subtab {
+  flex: none;
+}
+
+.bm-sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--border-strong);
+}
+
+.bm-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.bm-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
+.bm-search:focus-within {
+  border-color: var(--accent-line);
+}
+
+.bm-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.bm-search input::placeholder {
+  color: var(--muted-2);
+}
+
+.bm-clear {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bm-clear:hover {
+  color: var(--text);
+}
+
+.bm-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.bm-select select {
+  appearance: none;
+  height: 36px;
+  padding: 0 32px 0 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.bm-select select:focus-visible {
+  border-color: var(--accent-line);
+}
+
+.bm-select .icon {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
+  color: var(--muted);
+  display: flex;
+}
+
+.bm-notice {
+  margin: -6px 0 12px;
+}
+
+.bm-menu {
+  min-width: 216px;
+}

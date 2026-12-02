@@ -54,6 +54,9 @@ async function getList(status, page = 0, sort = 0) {
       releaseDate: String(raw.release_date || ''),
       category: raw.category && raw.category.name ? String(raw.category.name) : '',
       listStatus: Number.isInteger(raw.profile_list_status) ? raw.profile_list_status : null,
+      // 3 — анонс: нужен для фильтра «только анонсы / без анонсов».
+      statusId: Number(raw.status_id) || (raw.status ? Number(raw.status.id) || 0 : 0),
+      isAdult: Boolean(raw.is_adult),
       isFavorite: Boolean(raw.is_favorite),
     })),
     total: Number(json.total_count) || 0,
