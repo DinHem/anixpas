@@ -312,6 +312,8 @@
           onWatch={() => navigate('watch')}
           onOpen={openRelease}
           onListChange={applyListChange}
+          {auth}
+          onLogin={() => (showAuth = true)}
         />
       {/key}
     {:else if view === 'watch'}

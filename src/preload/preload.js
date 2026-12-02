@@ -48,6 +48,10 @@ const ALLOWED_CHANNELS = new Set([
   'auth:status',
   'comments:list',
   'comments:replies',
+  'comments:vote',
+  'comments:add',
+  'comments:edit',
+  'comments:delete',
   'filters:options',
   'settings:all',
   'settings:set',
@@ -144,6 +148,11 @@ contextBridge.exposeInMainWorld('anixpas', {
 
   comments: (releaseId, page, sort) => invoke('comments:list', { releaseId, page, sort }),
   replies: (commentId, page) => invoke('comments:replies', { commentId, page }),
+
+  commentVote: (commentId, vote) => invoke('comments:vote', { commentId, vote }),
+  commentAdd: (payload) => invoke('comments:add', payload),
+  commentEdit: (payload) => invoke('comments:edit', payload),
+  commentDelete: (commentId) => invoke('comments:delete', { commentId }),
 
   filterOptions: () => invoke('filters:options'),
 

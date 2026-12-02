@@ -20,6 +20,9 @@ const SAFE_SCHEMES = new Set(['https:']);
 const SAFE_EXTERNAL_HOSTS = new Set([
   'anixart.tv',
   'www.anixart.tv',
+  // Официальный сайт Anixart: правила сообщества (anixart.tv/rules → 301 сюда).
+  'anixart-app.com',
+  'www.anixart-app.com',
   'anilibria.top',
   'www.aniliberty.top',
   'aniliberty.top',

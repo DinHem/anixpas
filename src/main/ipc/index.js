@@ -22,6 +22,54 @@ const auth = require('../auth.js');
 const updater = require('../updater/index.js');
 
 /**
+ * Ошибки записи комментариев — в понятные клиенту коды.
+ * Числовые коды API расшифрованы в docs/next/api/04-comments.md §19,
+ * и они разные у add и edit (например 5: коротко в add, «не ваш» в edit).
+ */
+const COMMENT_ERRORS = {
+  add: {
+    2: 'comment_not_found',
+    3: 'comment_not_found',
+    4: 'comment_not_found',
+    5: 'comment_short',
+    6: 'comment_long',
+    7: 'comment_limit',
+    8: 'comment_blocked',
+  },
+  edit: {
+    2: 'comment_not_found',
+    3: 'comment_short',
+    4: 'comment_long',
+    5: 'comment_not_owned',
+    6: 'comment_not_found',
+    7: 'comment_not_found',
+  },
+  delete: { 2: 'comment_not_found', 3: 'comment_not_owned' },
+  vote: { 1: 'invalid_args', 2: 'comment_not_found' },
+};
+
+/**
+ * @param {any} err
+ * @param {'add'|'edit'|'delete'|'vote'} op
+ */
+function commentFail(err, op) {
+  if (err && err.code === 'network') return fail('network');
+  if (err && err.name === 'ApiError') {
+    // Пустое тело ответа (нет токена) приходит как код null — трактуем как разлогин.
+    if (err.code === null || err.code === undefined) return fail('unauthorized');
+    const mapped = (COMMENT_ERRORS[op] || {})[err.code];
+    return fail(mapped || 'comment_failed');
+  }
+  return fail('internal');
+}
+
+/** Авторизован ли пользователь. */
+async function authorized() {
+  const status = await auth.getStatus();
+  return Boolean(status && status.authorized);
+}
+
+/**
  * Оборачивает обработчик: ловит исключения, не выпускает стектрейсы наружу.
  * @param {string} channel
  * @param {(payload: any) => Promise<any>} handler
@@ -364,6 +412,77 @@ function registerIpc() {
     if (!validators.isPage(payload.page ?? 0)) return fail('invalid_args');
 
     return ok(await service.getReplies(payload.commentId, payload.page ?? 0));
+  });
+
+  register(CHANNELS.COMMENTS_VOTE, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isId(payload.commentId)) return fail('invalid_args');
+    if (payload.vote !== 1 && payload.vote !== 2) return fail('invalid_args');
+    if (!(await authorized())) return fail('unauthorized');
+
+    try {
+      return ok(await service.voteComment(payload.commentId, payload.vote));
+    } catch (err) {
+      return commentFail(err, 'vote');
+    }
+  });
+
+  register(CHANNELS.COMMENTS_ADD, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isId(payload.releaseId)) return fail('invalid_args');
+    if (!validators.isCommentText(payload.message)) return fail('invalid_args');
+    if (!validators.isBool(payload.spoiler)) return fail('invalid_args');
+    if (payload.parentCommentId !== undefined && !validators.isId(payload.parentCommentId)) {
+      return fail('invalid_args');
+    }
+    if (payload.replyToProfileId !== undefined && !validators.isId(payload.replyToProfileId)) {
+      return fail('invalid_args');
+    }
+    if (!(await authorized())) return fail('unauthorized');
+
+    try {
+      return ok(
+        await service.addComment(payload.releaseId, {
+          message: payload.message,
+          spoiler: Boolean(payload.spoiler),
+          parentCommentId: payload.parentCommentId,
+          replyToProfileId: payload.replyToProfileId,
+        })
+      );
+    } catch (err) {
+      return commentFail(err, 'add');
+    }
+  });
+
+  register(CHANNELS.COMMENTS_EDIT, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isId(payload.commentId)) return fail('invalid_args');
+    if (!validators.isCommentText(payload.message)) return fail('invalid_args');
+    if (!validators.isBool(payload.spoiler)) return fail('invalid_args');
+    if (!(await authorized())) return fail('unauthorized');
+
+    try {
+      return ok(
+        await service.editComment(payload.commentId, {
+          message: payload.message,
+          spoiler: Boolean(payload.spoiler),
+        })
+      );
+    } catch (err) {
+      return commentFail(err, 'edit');
+    }
+  });
+
+  register(CHANNELS.COMMENTS_DELETE, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isId(payload.commentId)) return fail('invalid_args');
+    if (!(await authorized())) return fail('unauthorized');
+
+    try {
+      return ok(await service.deleteComment(payload.commentId));
+    } catch (err) {
+      return commentFail(err, 'delete');
+    }
   });
 
   // --- Справочники фильтра ---

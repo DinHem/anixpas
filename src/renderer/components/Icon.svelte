@@ -30,6 +30,7 @@
     external: 'M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
     'chevron-right': 'M9 5l7 7-7 7',
     'chevron-down': 'M5 9l7 7 7-7',
+    'chevron-up': 'M5 15l7-7 7 7',
     fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
     filter: 'M4 6h16M7 12h10M10 18h4',
     user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',

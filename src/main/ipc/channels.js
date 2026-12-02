@@ -43,6 +43,10 @@ const CHANNELS = {
   AUTH_STATUS: 'auth:status',
   COMMENTS: 'comments:list',
   COMMENTS_REPLIES: 'comments:replies',
+  COMMENTS_VOTE: 'comments:vote',
+  COMMENTS_ADD: 'comments:add',
+  COMMENTS_EDIT: 'comments:edit',
+  COMMENTS_DELETE: 'comments:delete',
   FILTER_OPTIONS: 'filters:options',
   SETTINGS_ALL: 'settings:all',
   SETTINGS_SET: 'settings:set',
@@ -108,9 +112,14 @@ const validators = {
     (Array.isArray(v) && v.length <= 4 && v.every((n) => Number.isInteger(n) && n >= 1 && n <= 5)),
 
   /** Строки для форм входа: логин, почта, пароль, код. */
-  isCredential: (v) => typeof v === 'string' && v.length > 0 && v.length <= 200,
-  isEmail: (v) => typeof v === 'string' && v.length >= 3 && v.length <= 200 && v.includes('@'),
+  isCredential: (v) => typeof v === 'string' && v.length > 0 && v.length <= 200,  isEmail: (v) => typeof v === 'string' && v.length >= 3 && v.length <= 200 && v.includes('@'),
   isCode: (v) => typeof v === 'string' && /^[0-9]{3,10}$/.test(v),
+
+  /** Текст комментария: сервер принимает 5–720 символов UTF-16. */
+  isCommentText: (v) =>
+    typeof v === 'string' && v.length > 0 && v.length <= 720 && v.trim().length > 0,
+
+  isBool: (v) => v === undefined || v === null || typeof v === 'boolean',
 
   areGenres: (v) =>
     v === undefined ||

@@ -14,7 +14,15 @@
   import { formatGrade, formatCount, formatDuration, formatBytes, plural, formatAgeRating } from '../lib/format.js';
 
   /** @type {{ id: number, onBack: () => void, onWatch: (id: number) => void, onOpen: (id: number) => void }} */
-  let { id, onBack, onWatch, onOpen, onListChange = null } = $props();
+  let {
+    id,
+    onBack,
+    onWatch,
+    onOpen,
+    onListChange = null,
+    auth = { authorized: false, profile: null },
+    onLogin = () => {},
+  } = $props();
 
   /** @type {any|null} */
   let release = $state(null);
@@ -576,7 +584,7 @@
       {/if}
 
       {#if release.commentCount > 0}
-        <Comments releaseId={release.id} initialCount={release.commentCount} />
+        <Comments releaseId={release.id} initialCount={release.commentCount} {auth} {onLogin} />
       {/if}
     </div>
   </div>

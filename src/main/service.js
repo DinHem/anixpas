@@ -160,23 +160,59 @@ async function getFilterOptions() {
 }
 
 /**
- * Комментарии релиза (с кэшем — читаются часто, меняются редко).
+ * Комментарии релиза.
+ *
+ * Без кэша сознательно: комментарии меняются каждым голосом, а страница читается
+ * сразу после возврата из формы — 3 минуты устаревшего рейтинга тут вредят.
  * @param {number} releaseId @param {number} page @param {number} sort
  */
 async function getComments(releaseId, page, sort) {
-  return cache.wrap(`comments:${releaseId}:${page}:${sort}`, 'search', () =>
-    commentsApi.getComments(releaseId, page, sort)
-  );
+  return commentsApi.getComments(releaseId, page, sort);
 }
 
 /**
- * Ответы на комментарий.
+ * Ответы на комментарий. Тоже без кэша — по той же причине.
  * @param {number} commentId @param {number} page
  */
 async function getReplies(commentId, page) {
-  return cache.wrap(`replies:${commentId}:${page}`, 'search', () =>
-    commentsApi.getReplies(commentId, page)
-  );
+  return commentsApi.getReplies(commentId, page);
+}
+
+/**
+ * Голос за комментарий: 2 плюс, 1 минус. Повтор снимает голос.
+ * @param {number} commentId @param {1|2} vote
+ */
+async function voteComment(commentId, vote) {
+  return commentsApi.voteComment(commentId, vote);
+}
+
+/**
+ * Новый комментарий или ответ.
+ * @param {number} releaseId @param {object} data
+ */
+async function addComment(releaseId, data) {
+  const result = await commentsApi.addComment(releaseId, data);
+  // В карточке релиза закэширован comment_count — иначе счётчик отстанет.
+  cache.bumpEpoch();
+  return result;
+}
+
+/**
+ * Правка своего комментария.
+ * @param {number} commentId @param {object} data
+ */
+async function editComment(commentId, data) {
+  return commentsApi.editComment(commentId, data);
+}
+
+/**
+ * Удаление своего комментария.
+ * @param {number} commentId
+ */
+async function deleteComment(commentId) {
+  const result = await commentsApi.deleteComment(commentId);
+  cache.bumpEpoch();
+  return result;
 }
 
 /** Свои оценки. */
@@ -307,6 +343,10 @@ module.exports = {
   getBookmarkLists,
   getComments,
   getReplies,
+  voteComment,
+  addComment,
+  editComment,
+  deleteComment,
   getFilterOptions,
   getTorrents,
   downloadTorrent,

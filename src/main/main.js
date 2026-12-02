@@ -93,7 +93,11 @@ function createWindow() {
       setTimeout(async () => {
         try {
           if (SHOT_EVAL) {
-            const result = await mainWindow.webContents.executeJavaScript(SHOT_EVAL, true);
+            // Длинные сценарии удобнее держать в файле: --shot-eval=@path.
+            const code = SHOT_EVAL.startsWith('@')
+              ? require('node:fs').readFileSync(SHOT_EVAL.slice(1), 'utf8')
+              : SHOT_EVAL;
+            const result = await mainWindow.webContents.executeJavaScript(code, true);
             if (result !== undefined) console.log('[shot] результат:', JSON.stringify(result));
             // Даём Svelte перерисовать состояние после действия.
             await new Promise((r) => setTimeout(r, 1500));

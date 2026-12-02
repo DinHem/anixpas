@@ -139,6 +139,15 @@ export const bridge = {
     unwrap(api.comments(releaseId, page, sort)),
   replies: (commentId, page = 0) => unwrap(api.replies(commentId, page)),
 
+  /** @param {number} commentId @param {1|2} vote */
+  voteComment: (commentId, vote) => unwrap(api.commentVote(commentId, vote)),
+  /** @param {{releaseId:number, message:string, spoiler:boolean, parentCommentId?:number, replyToProfileId?:number}} payload */
+  addComment: (payload) => unwrap(api.commentAdd(payload)),
+  /** @param {{commentId:number, message:string, spoiler:boolean}} payload */
+  editComment: (payload) => unwrap(api.commentEdit(payload)),
+  /** @param {number} commentId */
+  deleteComment: (commentId) => unwrap(api.commentDelete(commentId)),
+
   filterOptions: () => unwrap(api.filterOptions()),
 
   settings: {
