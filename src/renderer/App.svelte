@@ -246,7 +246,8 @@
   <main
     class="main"
     class:full={view === 'watch'}
-    class:narrow={view === 'release' || view === 'profile' || view === 'collections' || view === 'collection'}
+    class:narrow={view === 'release' || view === 'profile'}
+    class:wide={view === 'collections' || view === 'collection'}
     bind:this={mainEl}
   >
     <!--

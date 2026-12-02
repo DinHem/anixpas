@@ -56,10 +56,14 @@ const SHOT_EVAL =
 /** Имя файла снимка, если нужно отличить состояние (--shot-name=menu). */
 const SHOT_NAME =
   (process.argv.find((a) => a.startsWith('--shot-name=')) || '').slice('--shot-name='.length) || null;
+/** Ширина окна для снимка: проверить раскладку на большом мониторе (--shot-width=1920). */
+const SHOT_WIDTH = Number(
+  (process.argv.find((a) => a.startsWith('--shot-width=')) || '').split('=')[1] || 0
+);
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: SHOT_TARGET ? 1440 : 1280,
+    width: SHOT_WIDTH || (SHOT_TARGET ? 1440 : 1280),
     height: SHOT_TARGET ? 900 : 820,
     minWidth: 940,
     minHeight: 600,

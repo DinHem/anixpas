@@ -71,6 +71,8 @@
 
   /* Ширина читаемого контента: дальше текст растягивается в нечитаемые строки. */
   --container: 1120px;
+  /* Ширина витрин с плитками: 1120 — мало плиток, вся ширина — растянуто. */
+  --container-wide: 1360px;
 }
 
 /* Выделение и фокус: без них с клавиатуры не видно, где находишься. */
@@ -262,6 +264,12 @@ body::before {
 .main.narrow > * {
   width: 100%;
   max-width: var(--container);
+  margin-inline: auto;
+}
+
+.main.wide > * {
+  width: 100%;
+  max-width: var(--container-wide);
   margin-inline: auto;
 }
 
@@ -4251,7 +4259,7 @@ button.primary:hover:not(:disabled) {
 
 .coll-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--s-4);
 }
 
@@ -4692,4 +4700,17 @@ button.primary:hover:not(:disabled) {
 
 .more-btn:hover:not(:disabled) {
   border-color: var(--accent-line);
+}
+
+/* Лента коллекций: на узком окне пятёрка плиток становится нечитаемой. */
+@media (max-width: 1180px) {
+  .coll-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 940px) {
+  .coll-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
