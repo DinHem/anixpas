@@ -235,6 +235,13 @@ async function getCollectionHub() {
   return collectionsApi.getHub();
 }
 
+/** Мои коллекции: id берём из сохранённого профиля. */
+async function getMyCollections(page = 0) {
+  const status = await auth.getStatus();
+  if (!status.profile || !status.profile.id) return { items: [], total: 0 };
+  return collectionsApi.byProfile(status.profile.id, page);
+}
+
 /** Все коллекции с категорией (3 — за неделю, 2 — популярные, 4 — новые). */
 async function getCollectionsAll(sort, page) {
   return collectionsApi.getAll(sort, page);
@@ -332,6 +339,7 @@ module.exports = {
   getReleaseVideos,
   getRelated,
   getCollectionHub,
+  getMyCollections,
   getCollectionsAll,
   getCollection,
   getCollectionReleases,

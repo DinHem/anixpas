@@ -139,4 +139,21 @@ async function search(query, page = 0) {
   };
 }
 
-module.exports = { getHub, getAll, getCollection, getReleases, search, toCollection };
+/**
+ * Коллекции пользователя (свои — с токеном).
+ * GET /collection/all/profile/{profileId}/{page}
+ * @param {number} profileId @param {number} page
+ */
+async function byProfile(profileId, page = 0) {
+  const json = await anixart.call(`/collection/all/profile/${profileId}/${page}`, {
+    timeoutMs: 15_000,
+  });
+  const content = Array.isArray(json.content) ? json.content : [];
+
+  return {
+    items: content.map(toCollection).filter(Boolean),
+    total: Number(json.total_count) || 0,
+  };
+}
+
+module.exports = { getHub, getAll, getCollection, getReleases, search, byProfile, toCollection };

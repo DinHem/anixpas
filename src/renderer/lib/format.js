@@ -199,3 +199,44 @@ export function formatClock(seconds) {
 
   return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
+
+/**
+ * Время просмотра для истории: «сегодня в 17:13», «27 нояб в 17:13», «27.11.2025».
+ * @param {number} unixSeconds
+ */
+export function formatViewedAt(unixSeconds) {
+  const ts = Number(unixSeconds) || 0;
+  if (!ts) return '';
+
+  const date = new Date(ts * 1000);
+  const now = new Date();
+
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const time = `${hh}:${mm}`;
+
+  const sameDay =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  if (sameDay) return `сегодня в ${time}`;
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const wasYesterday =
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear();
+
+  if (wasYesterday) return `вчера в ${time}`;
+
+  if (date.getFullYear() === now.getFullYear()) {
+    const month = date.toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '');
+    return `${date.getDate()} ${month} в ${time}`;
+  }
+
+  const day = String(date.getDate()).padStart(2, '0');
+  const monthNumber = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}.${monthNumber}.${date.getFullYear()}`;
+}

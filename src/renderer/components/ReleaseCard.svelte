@@ -16,10 +16,11 @@
    *   onMenu?: (() => void)|null,
    *   badge?: { label: string, cls: string }|null,
    *   vote?: number,
+   *   note?: string,
    *   compact?: boolean,
    * }}
    */
-  let { item, onOpen, onMenu = null, badge = null, vote = 0, compact = false } = $props();
+  let { item, onOpen, onMenu = null, badge = null, vote = 0, note = '', compact = false } = $props();
 
   /** Анонс — вместо серий показываем дату премьеры. */
   const isAnnounced = $derived(item.status === 'Анонс');
@@ -58,7 +59,9 @@
     <div class="card-body">
       <div class="card-title">{item.title}</div>
       <div class="card-meta">
-        {#if !compact && premiere}
+        {#if note}
+          <span class="card-note">{note}</span>
+        {:else if !compact && premiere}
           <span class="card-premiere">{premiere}</span>
         {:else if !compact}
           {#if episodesText(item)}

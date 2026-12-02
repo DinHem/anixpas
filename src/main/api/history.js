@@ -31,6 +31,19 @@ async function getHistory(page = 0) {
       category: raw.category && raw.category.name ? String(raw.category.name) : '',
       // API отдаёт объект эпизода, а не номер — берём position.
       lastEpisode: Number(raw.last_view_episode && raw.last_view_episode.position) || 0,
+      // Название серии и озвучка лежат внутри того же объекта (проверено 02.12.2026):
+      // name — «1 серия», source.type.name — «AnimeVost», source.name — «Kodik».
+      lastEpisodeName:
+        raw.last_view_episode && typeof raw.last_view_episode.name === 'string'
+          ? raw.last_view_episode.name
+          : '',
+      dubber:
+        raw.last_view_episode &&
+        raw.last_view_episode.source &&
+        raw.last_view_episode.source.type &&
+        typeof raw.last_view_episode.source.type.name === 'string'
+          ? raw.last_view_episode.source.type.name
+          : '',
       lastViewedAt: Number(raw.last_view_timestamp) || 0,
     })),
     total: Number(json.total_count) || 0,

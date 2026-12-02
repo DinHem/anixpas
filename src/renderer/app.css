@@ -5159,3 +5159,12 @@ button.primary:hover:not(:disabled) {
 .bm-menu {
   min-width: 216px;
 }
+
+.card-note {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

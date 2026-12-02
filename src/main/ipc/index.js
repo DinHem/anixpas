@@ -704,6 +704,12 @@ function registerIpc() {
     return ok(await service.getCollectionHub());
   });
 
+  register(CHANNELS.COLLECTION_MINE, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isPage(payload.page ?? 0)) return fail('invalid_args');
+    return ok(await service.getMyCollections(payload.page ?? 0));
+  });
+
   register(CHANNELS.COLLECTION_ALL, async (payload) => {
     if (!validators.isPlainObject(payload)) return fail('invalid_args');
     if (!validators.isPage(payload.page ?? 0)) return fail('invalid_args');

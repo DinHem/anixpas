@@ -297,7 +297,13 @@
         onLogin={() => (showAuth = true)}
       />
     {:else if view === 'bookmarks'}
-      <Bookmarks {auth} onOpen={openRelease} onLogin={() => (showAuth = true)} />
+      <Bookmarks
+        {auth}
+        onOpen={openRelease}
+        onOpenCollection={openCollection}
+        onOpenCollections={() => navigate('collections')}
+        onLogin={() => (showAuth = true)}
+      />
     {:else if view === 'status'}
       <Status onBack={() => navigate('catalog')} />
     {:else if view === 'release'}

@@ -5,24 +5,33 @@
    * Слева — пять списков статусов, справа — остальные разделы (коллекции,
    * история, оценки, избранное): так же сгруппировано в оригинале.
    *
-   * Над сеткой — панель: поиск по текущему списку, сортировка, фильтр анонсов
-   * и «случайный тайтл». Всё это клиентское: API не принимает ни поиск, ни
-   * сортировку для списков (проверено ?sort=1..3 — порядок не меняется).
+   * Над сеткой — панель. Всё, что можно, делаем на клиенте: API не принимает
+   * ни поиск, ни сортировку для списков (проверено ?sort=1..3 — порядок тот же).
+   * Исключение — оценки: порядок и фильтр по звёздам живут в API (`sort`).
    */
   import { onMount } from 'svelte';
   import { bridge } from '../lib/bridge.js';
   import { collectFresh } from '../lib/collect.js';
   import { LISTS, listLabel, listClass } from '../lib/lists.js';
-  import { plural } from '../lib/format.js';
+  import { plural, formatViewedAt } from '../lib/format.js';
   import VirtualGrid from '../components/VirtualGrid.svelte';
   import ReleaseCard from '../components/ReleaseCard.svelte';
+  import CollectionCard from '../components/CollectionCard.svelte';
   import ReleaseMenu from '../components/ReleaseMenu.svelte';
   import Icon from '../components/Icon.svelte';
 
-  /** @type {{ auth: any, onOpen: (id: number) => void, onLogin: () => void }} */
-  let { auth, onOpen, onLogin } = $props();
+  /**
+   * @type {{
+   *   auth: any,
+   *   onOpen: (id: number) => void,
+   *   onOpenCollection?: (id: number) => void,
+   *   onOpenCollections?: () => void,
+   *   onLogin: () => void
+   * }}
+   */
+  let { auth, onOpen, onOpenCollection = () => {}, onOpenCollections = () => {}, onLogin } = $props();
 
-  /** Раздел экрана: список статуса или избранное. */
+  /** Раздел экрана: список статуса, избранное, коллекции, история или оценки. */
   let section = $state('list');
   let status = $state(1);
 
@@ -42,6 +51,8 @@
   let query = $state('');
   let sortKey = $state('added-desc');
   let filterKey = $state('all');
+  /** Порядок оценок: 1 — старые, 2 — новые, 3..7 — только 5★..1★. */
+  let voteSort = $state(2);
 
   /** Меню «…» в шапке. */
   let menuOpen = $state(false);
@@ -53,6 +64,13 @@
    * дописывать карточки, ни менять счётчик.
    */
   let generation = 0;
+
+  const EXTRAS = [
+    { id: 'collections', label: 'Коллекции' },
+    { id: 'history', label: 'История' },
+    { id: 'votes', label: 'Оценки' },
+    { id: 'favorite', label: 'Избранное' },
+  ];
 
   const SORTS = [
     { key: 'added-desc', label: 'По добавлению · новые' },
@@ -71,25 +89,53 @@
     { key: 'released', label: 'Без анонсов' },
   ];
 
-  /** Заголовок текущего раздела. */
-  let sectionLabel = $derived(section === 'favorite' ? 'Избранное' : listLabel(status));
+  /** Порядок и фильтр оценок — как в оригинале, всё через параметр sort. */
+  const VOTE_SORTS = [
+    { sort: 2, label: 'Сначала последние', group: 'По дате оценки' },
+    { sort: 1, label: 'Сначала старые', group: 'По дате оценки' },
+    { sort: 3, label: '5 звёзд', group: 'Только' },
+    { sort: 4, label: '4 звезды', group: 'Только' },
+    { sort: 5, label: '3 звезды', group: 'Только' },
+    { sort: 6, label: '2 звезды', group: 'Только' },
+    { sort: 7, label: '1 звезда', group: 'Только' },
+  ];
 
-  /** Что искать — подсказка в поле. */
-  let searchHint = $derived(`Поиск в «${sectionLabel}»`);
+  /** Заголовок текущего раздела. */
+  let sectionLabel = $derived.by(() => {
+    if (section === 'favorite') return 'Избранное';
+    if (section === 'history') return 'История';
+    if (section === 'votes') return 'Оценки';
+    if (section === 'collections') return 'Коллекции';
+    return listLabel(status);
+  });
+
+  /** Единица счёта в подписи. */
+  let countWord = $derived(
+    section === 'collections' ? ['коллекция', 'коллекции', 'коллекций'] : ['тайтл', 'тайтла', 'тайтлов']
+  );
 
   /** Подпись под заголовком: «DiHa2 · Просмотрено · 7 тайтлов». */
   let subtitle = $derived.by(() => {
     const login = auth?.profile?.login || '';
-    const count = total ? ` · ${total} ${plural(total, ['тайтл', 'тайтла', 'тайтлов'])}` : '';
+    const count = total ? ` · ${total} ${plural(total, countWord)}` : '';
     return `${login}${count}`;
   });
+
+  let searchHint = $derived(`Поиск в «${sectionLabel}»`);
+
+  /** Для списков и избранного — своя панель; для оценок и истории — проще. */
+  let showListControls = $derived(section === 'list' || section === 'favorite');
+  let showVoteSort = $derived(section === 'votes');
+  let showSearch = $derived(section !== 'collections');
 
   /** Отфильтрованный и отсортированный список — то, что видно на экране. */
   let visible = $derived.by(() => {
     let list = items;
 
     const q = query.trim().toLowerCase();
-    if (q) list = list.filter((i) => i.title.toLowerCase().includes(q));
+    if (q) list = list.filter((i) => (i.title || '').toLowerCase().includes(q));
+
+    if (!showListControls) return list;
 
     if (filterKey === 'announced') list = list.filter((i) => i.statusId === 3);
     else if (filterKey === 'released') list = list.filter((i) => i.statusId !== 3);
@@ -125,11 +171,25 @@
     return sorted;
   });
 
+  /** Запрос страницы для текущего раздела. */
+  function fetcher() {
+    if (section === 'favorite') return (p) => bridge.favorites(p);
+    if (section === 'history') return (p) => bridge.history(p);
+    if (section === 'votes') {
+      const profileId = auth?.profile?.id || 0;
+      return (p) => bridge.votes(profileId, p, voteSort);
+    }
+    if (section === 'collections') return (p) => bridge.myCollections(p);
+    return (p) => bridge.bookmarks(status, p);
+  }
+
   async function load() {
     if (loading || exhausted) return;
     loading = true;
     error = '';
+
     const gen = generation;
+    const fetchPage = fetcher();
     let fetchedTotal = total;
 
     try {
@@ -137,9 +197,7 @@
         page,
         knownIds: new Set(items.map((i) => i.id)),
         fetchPage: async (p) => {
-          // Избранное — отдельный путь API.
-          const res =
-            section === 'favorite' ? await bridge.favorites(p) : await bridge.bookmarks(status, p);
+          const res = await fetchPage(p);
           fetchedTotal = res.total;
           return res.items;
         },
@@ -175,7 +233,7 @@
     return sentinel.getBoundingClientRect().top < window.innerHeight + 400;
   }
 
-  /** Сброс и загрузка заново — при смене раздела, сортировки не трогаем. */
+  /** Сброс и загрузка заново. */
   async function reload() {
     // Новое поколение: ответы прежних запросов больше не применяются.
     generation += 1;
@@ -189,6 +247,14 @@
     await load();
   }
 
+  /** @param {string} next */
+  async function switchSection(next) {
+    if (section === next) return;
+    section = next;
+    query = '';
+    await reload();
+  }
+
   /** @param {number} next */
   async function switchList(next) {
     if (section === 'list' && next === status) return;
@@ -198,10 +264,10 @@
     await reload();
   }
 
-  async function switchFavorite() {
-    if (section === 'favorite') return;
-    section = 'favorite';
-    query = '';
+  /** Смена порядка оценок — серверный параметр, нужна перезагрузка. */
+  async function switchVoteSort(sort) {
+    if (sort === voteSort) return;
+    voteSort = sort;
     await reload();
   }
 
@@ -214,8 +280,7 @@
     const id = menuItem.id;
     menuItem = null;
 
-    const stays =
-      section === 'favorite' ? favorite : next === status;
+    const stays = section === 'favorite' ? favorite : next === status;
     if (!stays) {
       items = items.filter((i) => i.id !== id);
       total = Math.max(0, total - 1);
@@ -256,6 +321,18 @@
       notice = 'Не удалось сбросить кэш';
     }
     setTimeout(() => (notice = ''), 2500);
+  }
+
+  /** Подпись под карточкой в истории: «1 серия · AnimeVost · 27 нояб в 17:13». */
+  function historyNote(entry) {
+    const parts = [];
+    const episode = entry.lastEpisodeName || (entry.lastEpisode ? `${entry.lastEpisode} серия` : '');
+    if (episode) parts.push(episode);
+    else parts.push('Смотреть онлайн');
+    if (entry.dubber) parts.push(entry.dubber);
+    const when = formatViewedAt(entry.lastViewedAt);
+    if (when) parts.push(when);
+    return parts.join(' · ');
   }
 
   onMount(() => {
@@ -340,49 +417,78 @@
 
     <span class="bm-sep" aria-hidden="true"></span>
 
-    <button class="subtab" class:active={section === 'favorite'} onclick={switchFavorite}>
-      Избранное
-    </button>
+    {#each EXTRAS as extra (extra.id)}
+      <button class="subtab" class:active={section === extra.id} onclick={() => switchSection(extra.id)}>
+        {extra.label}
+      </button>
+    {/each}
   </div>
 
-  <div class="bm-toolbar">
-    <label class="bm-search">
-      <Icon name="search" size={16} />
-      <input bind:value={query} placeholder={searchHint} aria-label={searchHint} />
-      {#if query}
-        <button class="bm-clear" onclick={() => (query = '')} aria-label="Очистить">
-          <Icon name="close" size={14} />
+  {#if section !== 'collections'}
+    <div class="bm-toolbar">
+      {#if showSearch}
+        <label class="bm-search">
+          <Icon name="search" size={16} />
+          <input bind:value={query} placeholder={searchHint} aria-label={searchHint} />
+          {#if query}
+            <button class="bm-clear" onclick={() => (query = '')} aria-label="Очистить">
+              <Icon name="close" size={14} />
+            </button>
+          {/if}
+        </label>
+      {/if}
+
+      {#if showVoteSort}
+        <div class="bm-select">
+          <select
+            value={voteSort}
+            onchange={(e) => switchVoteSort(Number(e.currentTarget.value))}
+            aria-label="Порядок оценок"
+          >
+            <optgroup label="По дате оценки">
+              {#each VOTE_SORTS.filter((s) => s.sort <= 2) as sort (sort.sort)}
+                <option value={sort.sort}>{sort.label}</option>
+              {/each}
+            </optgroup>
+            <optgroup label="Только">
+              {#each VOTE_SORTS.filter((s) => s.sort >= 3) as sort (sort.sort)}
+                <option value={sort.sort}>{sort.label}</option>
+              {/each}
+            </optgroup>
+          </select>
+          <span class="icon"><Icon name="chevron-down" size={15} /></span>
+        </div>
+      {/if}
+
+      {#if showListControls}
+        <div class="bm-select">
+          <select bind:value={sortKey} aria-label="Сортировка">
+            {#each SORTS as sort (sort.key)}
+              <option value={sort.key}>{sort.label}</option>
+            {/each}
+          </select>
+          <span class="icon"><Icon name="chevron-down" size={15} /></span>
+        </div>
+
+        <div class="bm-select">
+          <select bind:value={filterKey} aria-label="Фильтр">
+            {#each FILTERS as filter (filter.key)}
+              <option value={filter.key}>{filter.label}</option>
+            {/each}
+          </select>
+          <span class="icon"><Icon name="chevron-down" size={15} /></span>
+        </div>
+
+        <button class="icon-btn" onclick={openRandom} title="Случайный тайтл" aria-label="Случайный тайтл">
+          <Icon name="shuffle" size={17} />
         </button>
       {/if}
-    </label>
-
-    <div class="bm-select">
-      <select bind:value={sortKey} aria-label="Сортировка">
-        {#each SORTS as sort (sort.key)}
-          <option value={sort.key}>{sort.label}</option>
-        {/each}
-      </select>
-      <span class="icon"><Icon name="chevron-down" size={15} /></span>
     </div>
-
-    <div class="bm-select">
-      <select bind:value={filterKey} aria-label="Фильтр">
-        {#each FILTERS as filter (filter.key)}
-          <option value={filter.key}>{filter.label}</option>
-        {/each}
-      </select>
-      <span class="icon"><Icon name="chevron-down" size={15} /></span>
-    </div>
-
-    <button class="icon-btn" onclick={openRandom} title="Случайный тайтл" aria-label="Случайный тайтл">
-      <Icon name="shuffle" size={17} />
-    </button>
-  </div>
+  {/if}
 
   {#if notice}
     <p class="meta dim bm-notice">{notice}</p>
   {/if}
-
 
   {#if error}
     <p class="err">{error}</p>
@@ -391,14 +497,24 @@
   {#if !loading && visible.length === 0 && !error}
     <div class="empty-state">
       <p>
-        {#if query || filterKey !== 'all'}
+        {#if query || (showListControls && filterKey !== 'all')}
           Ничего не найдено по текущему фильтру.
         {:else if section === 'favorite'}
           В избранном пока пусто.
+        {:else if section === 'history'}
+          История просмотра пуста.
+        {:else if section === 'votes'}
+          Оценок пока нет.
+        {:else if section === 'collections'}
+          У вас пока нет коллекций.
         {:else}
           В списке «{sectionLabel}» пока пусто.
         {/if}
       </p>
+
+      {#if section === 'collections'}
+        <button class="primary" onclick={onOpenCollections}>Все коллекции</button>
+      {/if}
     </div>
   {/if}
 
@@ -412,19 +528,39 @@
         </div>
       {/each}
     </div>
+  {:else if section === 'collections'}
+    <div class="coll-grid">
+      {#each visible as entry (entry.id)}
+        <CollectionCard collection={entry} onOpen={onOpenCollection} />
+      {/each}
+    </div>
   {:else}
     <VirtualGrid items={visible}>
       {#snippet item(entry)}
-        <ReleaseCard
-          item={entry}
-          onOpen={onOpen}
-          onMenu={() => (menuItem = entry)}
-          badge={section === 'favorite'
-            ? entry.listStatus
+        {#if section === 'history'}
+          <ReleaseCard
+            item={entry}
+            onOpen={onOpen}
+            onMenu={() => (menuItem = entry)}
+            note={historyNote(entry)}
+            badge={entry.listStatus
               ? { label: listLabel(entry.listStatus), cls: listClass(entry.listStatus) }
-              : { label: 'Избранное', cls: 'favorite-badge' }
-            : { label: listLabel(status), cls: listClass(status) }}
-        />
+              : null}
+          />
+        {:else if section === 'votes'}
+          <ReleaseCard item={entry} onOpen={onOpen} onMenu={() => (menuItem = entry)} vote={entry.myVote} />
+        {:else}
+          <ReleaseCard
+            item={entry}
+            onOpen={onOpen}
+            onMenu={() => (menuItem = entry)}
+            badge={section === 'favorite'
+              ? entry.listStatus
+                ? { label: listLabel(entry.listStatus), cls: listClass(entry.listStatus) }
+                : { label: 'Избранное', cls: 'favorite-badge' }
+              : { label: listLabel(status), cls: listClass(status) }}
+          />
+        {/if}
       {/snippet}
     </VirtualGrid>
   {/if}
