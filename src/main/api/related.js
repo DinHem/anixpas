@@ -9,7 +9,7 @@
  *   related_releases — превью (3 штуки)
  *
  * Полный список: GET /related/{groupId}/{page}, по 25 на страницу.
- * Подробности: docs/api-scout.md §24.
+ * Подробности: docs/next/api/02-releases.md §24.
  */
 
 const anixart = require('./anixart.js');

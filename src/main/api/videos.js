@@ -7,7 +7,7 @@
  * Карточка релиза отдаёт только `video_banners` — категории с обложками,
  * сами ролики лежат отдельно.
  *
- * Подробности: docs/api-scout.md §24.
+ * Подробности: docs/next/api/02-releases.md §24.
  */
 
 const anixart = require('./anixart.js');

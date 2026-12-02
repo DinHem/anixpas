@@ -4,7 +4,7 @@
  * Политики безопасности уровня приложения.
  * Применяются ко всем webContents, а не только к главному окну.
  *
- * Правила: docs/03-security.md
+ * Правила: docs/next/04-security.md
  */
 
 const { app, shell } = require('electron');

@@ -5,7 +5,7 @@ const { AutoUnpackNativesPlugin } = require('@electron-forge/plugin-auto-unpack-
 /**
  * Конфигурация electron-forge.
  * Сборка: npm run make
- * Обновления: свой апдейтер, см. docs/03-security.md §10.1
+ * Обновления: свой апдейтер, см. docs/next/04-security.md §10.1
  */
 module.exports = {
   // Каталог сборки можно переопределить: ANIXPAS_OUT_DIR=out2 npm run make:nsis

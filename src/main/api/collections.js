@@ -3,7 +3,7 @@
 /**
  * Коллекции Anixart.
  *
- * Чтение открыто без токена (docs/api-scout.md §29):
+ * Чтение открыто без токена (docs/next/api/06-collections.md §29):
  *   GET /collection/hub                    — витрина: weekly, my, recommended
  *   GET /collection/{id}                   — карточка
  *   GET /collection/{id}/releases/{page}   — релизы коллекции, полная модель

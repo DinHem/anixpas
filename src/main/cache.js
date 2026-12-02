@@ -3,7 +3,7 @@
 /**
  * Дисковый кэш JSON.
  *
- * Правила (docs/03-security.md, docs/01-open-questions.md B2):
+ * Правила (docs/next/04-security.md, docs/next/06-open-questions.md B2):
  *  - пишем только в userData/cache;
  *  - ключ хешируется, чтобы в имени файла не было ничего из сети;
  *  - TTL обязателен;

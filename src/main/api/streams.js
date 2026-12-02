@@ -3,10 +3,10 @@
 /**
  * Получение прямых ссылок на видеопоток.
  *
- * Схемы проверены вручную, см. docs/api-scout.md §5 и §11:
+ * Схемы проверены вручную, см. docs/next/api/07-streams.md §5 и §11:
  *  - Libria: id из iframe.php → официальный API AniLibria → hls_480/720/1080
  *  - Kodik: страница плеера → /ftor → ROT18 + base64 → прямой m3u8
- *  - Sibnet: не поддерживается (сервис недоступен), docs/00-decisions.md §6
+ *  - Sibnet: не поддерживается (сервис недоступен), docs/next/03-decisions.md §6
  */
 
 const { request, requestJson } = require('../net/http.js');

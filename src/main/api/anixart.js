@@ -3,7 +3,7 @@
 /**
  * Клиент API Anixart.
  *
- * Особенности (проверено, см. docs/api-scout.md):
+ * Особенности (проверено, см. docs/next/api/README.md):
  *  - мобильный User-Agent обязателен, иначе 400 с пустым телом;
  *  - API почти всегда отвечает HTTP 200, реальный код в теле (json.code);
  *  - поиск и каталог — POST с JSON-телом;
@@ -42,7 +42,7 @@ class ApiError extends Error {
 async function call(path, options = {}) {
   const { method = 'GET', body, timeoutMs = 15_000, token } = options;
 
-  // Если явный токен не передан — берём сохранённый (docs/03-security.md §9).
+  // Если явный токен не передан — берём сохранённый (docs/next/04-security.md §9).
   const effectiveToken = token !== undefined ? token : await auth.getToken();
 
   let lastError = null;
@@ -96,7 +96,7 @@ async function call(path, options = {}) {
 }
 
 /**
- * Каталог. Формат тела проверен: docs/api-scout.md §12.
+ * Каталог. Формат тела проверен: docs/next/api/02-releases.md §12.
  * @param {number} page
  * @param {{ sort?: number, status_id?: number|null, category_id?: number|null, genres?: string[],
  *           country?: string, studio?: string, source?: string, season?: number,
@@ -113,7 +113,7 @@ async function catalog(page, filter = {}) {
   if (Array.isArray(filter.genres) && filter.genres.length) body.genres = filter.genres;
   // country — строка совпадением: "Япония" / "Китай" / "Корея".
   if (typeof filter.country === "string" && filter.country) body.country = filter.country;
-  // Остальные фильтры проверены запросами: docs/api-scout.md §18.
+  // Остальные фильтры проверены запросами: docs/next/api/02-releases.md §18.
   if (typeof filter.studio === "string" && filter.studio) body.studio = filter.studio;
   if (typeof filter.source === "string" && filter.source) body.source = filter.source;
   if (Number.isInteger(filter.season)) body.season = filter.season;
@@ -121,7 +121,7 @@ async function catalog(page, filter = {}) {
   if (Number.isInteger(filter.episodesTo)) body.episodes_to = filter.episodesTo;
   if (Array.isArray(filter.types) && filter.types.length) body.types = filter.types;
 
-  // Проверено: docs/api-scout.md §27.3 — годы, длительность эпизода, возраст, режим жанров.
+  // Проверено: docs/next/api/05-auth.md §27.3 — годы, длительность эпизода, возраст, режим жанров.
   if (Number.isInteger(filter.startYear)) body.start_year = filter.startYear;
   if (Number.isInteger(filter.endYear)) body.end_year = filter.endYear;
   if (Number.isInteger(filter.durationFrom)) body.episode_duration_from = filter.durationFrom;

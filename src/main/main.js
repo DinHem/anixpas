@@ -2,7 +2,7 @@
 
 /**
  * AnixPas — точка входа main-процесса.
- * Правила безопасности: docs/03-security.md
+ * Правила безопасности: docs/next/04-security.md
  */
 
 const path = require('node:path');

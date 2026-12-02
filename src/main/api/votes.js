@@ -10,7 +10,7 @@
  *   3 — только 5★, 4 — 4★, 5 — 3★, 6 — 2★, 7 — 1★
  * (то есть фильтр по звёздам = 8 − звёзды)
  *
- * Подробности: docs/api-scout.md §25.
+ * Подробности: docs/next/api/03-profile.md §25.
  */
 
 const anixart = require('./anixart.js');
