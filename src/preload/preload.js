@@ -30,6 +30,7 @@ const ALLOWED_CHANNELS = new Set([
   'related:list',
   'collections:hub',
   'collections:mine',
+  'collections:favorites',
   'collections:all',
   'collections:get',
   'collections:releases',
@@ -124,6 +125,7 @@ contextBridge.exposeInMainWorld('anixpas', {
 
   collectionHub: () => invoke('collections:hub'),
   collectionsMine: (page = 0) => invoke('collections:mine', { page }),
+  collectionsFavorites: (page = 0) => invoke('collections:favorites', { page }),
   collectionsAll: (sort, page = 0) => invoke('collections:all', { sort, page }),
   collection: (id) => invoke('collections:get', { id }),
   collectionReleases: (id, page = 0) => invoke('collections:releases', { id, page }),

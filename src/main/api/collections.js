@@ -156,4 +156,28 @@ async function byProfile(profileId, page = 0) {
   };
 }
 
-module.exports = { getHub, getAll, getCollection, getReleases, search, byProfile, toCollection };
+/**
+ * Избранные коллекции пользователя (вкладка «Коллекции» в закладках).
+ * GET /collectionFavorite/all/{page} — требует токен.
+ * @param {number} page
+ */
+async function favoriteAll(page = 0) {
+  const json = await anixart.call(`/collectionFavorite/all/${page}`, { timeoutMs: 15_000 });
+  const content = Array.isArray(json.content) ? json.content : [];
+
+  return {
+    items: content.map(toCollection).filter(Boolean),
+    total: Number(json.total_count) || 0,
+  };
+}
+
+module.exports = {
+  getHub,
+  getAll,
+  getCollection,
+  getReleases,
+  search,
+  byProfile,
+  favoriteAll,
+  toCollection,
+};

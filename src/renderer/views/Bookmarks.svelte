@@ -179,7 +179,7 @@
       const profileId = auth?.profile?.id || 0;
       return (p) => bridge.votes(profileId, p, voteSort);
     }
-    if (section === 'collections') return (p) => bridge.myCollections(p);
+    if (section === 'collections') return (p) => bridge.favoriteCollections(p);
     return (p) => bridge.bookmarks(status, p);
   }
 
@@ -506,7 +506,7 @@
         {:else if section === 'votes'}
           Оценок пока нет.
         {:else if section === 'collections'}
-          У вас пока нет коллекций.
+          В избранных коллекциях пусто.
         {:else}
           В списке «{sectionLabel}» пока пусто.
         {/if}

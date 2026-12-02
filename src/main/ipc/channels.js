@@ -25,6 +25,7 @@ const CHANNELS = {
   RELATED: 'related:list',
   COLLECTION_HUB: 'collections:hub',
   COLLECTION_MINE: 'collections:mine',
+  COLLECTION_FAVORITES: 'collections:favorites',
   COLLECTION_ALL: 'collections:all',
   COLLECTION: 'collections:get',
   COLLECTION_RELEASES: 'collections:releases',

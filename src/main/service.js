@@ -236,6 +236,11 @@ async function getCollectionHub() {
 }
 
 /** Мои коллекции: id берём из сохранённого профиля. */
+/** Избранные коллекции — то, что в оригинале лежит во вкладке «Коллекции». */
+async function getFavoriteCollections(page = 0) {
+  return collectionsApi.favoriteAll(page);
+}
+
 async function getMyCollections(page = 0) {
   const status = await auth.getStatus();
   if (!status.profile || !status.profile.id) return { items: [], total: 0 };
@@ -340,6 +345,7 @@ module.exports = {
   getRelated,
   getCollectionHub,
   getMyCollections,
+  getFavoriteCollections,
   getCollectionsAll,
   getCollection,
   getCollectionReleases,

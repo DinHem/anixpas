@@ -97,6 +97,9 @@ export const bridge = {
   /** Мои коллекции (нужен вход). @param {number} [page] */
   myCollections: (page = 0) => unwrap(api.collectionsMine(page)),
 
+  /** Избранные коллекции (нужен вход). @param {number} [page] */
+  favoriteCollections: (page = 0) => unwrap(api.collectionsFavorites(page)),
+
   /** @param {number} sort @param {number} [page] */
   collectionsAll: (sort, page = 0) => unwrap(api.collectionsAll(sort, page)),
 
