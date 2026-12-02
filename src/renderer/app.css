@@ -5143,9 +5143,13 @@ button.primary:hover:not(:disabled) {
 .bm-select .icon {
   position: absolute;
   right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: none;
   color: var(--muted);
   display: flex;
+  align-items: center;
+  line-height: 0;
 }
 
 .bm-notice {
