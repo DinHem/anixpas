@@ -9,6 +9,7 @@
   import { bridge } from '../lib/bridge.js';
   import Icon from '../components/Icon.svelte';
   import ReleaseCard from '../components/ReleaseCard.svelte';
+  import ReleaseMenu from '../components/ReleaseMenu.svelte';
   import VirtualGrid from '../components/VirtualGrid.svelte';
   import { listLabel, listClass } from '../lib/lists.js';
 
@@ -17,12 +18,16 @@
    *   id: number,
    *   onBack: () => void,
    *   onOpenRelease: (id: number) => void,
+   *   onListChange?: ((id: number, status: number|null, favorite: boolean) => void)|null,
    * }}
    */
-  let { id, onBack, onOpenRelease } = $props();
+  let { id, onBack, onOpenRelease, onListChange = null } = $props();
 
   /** @type {any|null} */
   let collection = $state(null);
+  /** Релиз, для которого открыто меню списков. */
+  /** @type {any|null} */
+  let menuItem = $state(null);
   /** @type {any[]} */
   let items = $state([]);
   let total = $state(0);
@@ -205,11 +210,27 @@
         <ReleaseCard
           item={entry}
           onOpen={onOpenRelease}
+          onMenu={() => (menuItem = entry)}
           badge={entry.listStatus
             ? { label: listLabel(entry.listStatus), cls: listClass(entry.listStatus) }
             : null}
         />
       {/snippet}
     </VirtualGrid>
+
+    {#if menuItem}
+      <ReleaseMenu
+        releaseId={menuItem.id}
+        current={menuItem.listStatus ?? null}
+        isFavorite={Boolean(menuItem.isFavorite)}
+        onChange={(next, favorite) => {
+          menuItem.listStatus = next;
+          menuItem.isFavorite = favorite;
+          if (onListChange) onListChange(menuItem.id, next, favorite);
+          menuItem = null;
+        }}
+        onClose={() => (menuItem = null)}
+      />
+    {/if}
   </article>
 {/if}

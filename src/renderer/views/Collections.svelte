@@ -158,6 +158,16 @@
     }, 450);
   }
 
+  /** Сброс поиска: возвращает витрину и ленту. */
+  function resetSearch() {
+    if (searchTimer) clearTimeout(searchTimer);
+    query = '';
+    searched = false;
+    results = [];
+    resultPage = 0;
+    resultTotal = 0;
+  }
+
   async function loadMoreResults() {
     if (searching) return;
 
@@ -192,6 +202,11 @@
       bind:value={query}
       oninput={(event) => scheduleSearch(event.currentTarget.value)}
     />
+    {#if query}
+      <button class="coll-search-clear" onclick={resetSearch} aria-label="Сбросить поиск" title="Сбросить поиск">
+        <Icon name="close" size={14} />
+      </button>
+    {/if}
   </div>
 </div>
 
