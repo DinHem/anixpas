@@ -354,7 +354,7 @@
           <div class="hero-status">
             <button
               type="button"
-              class="status-btn"
+              class="status-btn {release.listStatus ? listClass(release.listStatus) : ''}"
               onclick={() => (statusMenu = !statusMenu)}
               aria-haspopup="listbox"
               aria-expanded={statusMenu}
@@ -442,7 +442,6 @@
                 {#if release.duration} · {/if}
               {/if}
               {#if release.duration}~{release.duration} мин{/if}
-              {#if release.duration}· ~{release.duration} мин{/if}
             </span>
           </li>
 

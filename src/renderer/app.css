@@ -5855,3 +5855,60 @@ button.primary:hover:not(:disabled) {
   gap: 6px 22px;
   grid-template-columns: none;
 }
+
+/* Шапка карточки: крупнее текст и кнопки (03.12.2026) */
+.hero-facts {
+  font-size: 14.5px;
+  gap: 8px;
+}
+
+.hero-desc {
+  font-size: 15.5px;
+  max-width: none;
+}
+
+.hero-original {
+  font-size: 15px;
+}
+
+.hero-premiere-date {
+  font-size: 15px;
+}
+
+.hero-premiere-hint {
+  font-size: 12px;
+}
+
+.status-btn {
+  height: 42px;
+  font-size: 14px;
+}
+
+.hero-btn {
+  height: 42px;
+  font-size: 14px;
+  padding: 0 16px;
+}
+
+.hero-btn.icon-only {
+  width: 42px;
+}
+
+/* Пункты поповера — на всю ширину, иначе клик только по тексту */
+.status-menu .menu-item {
+  width: 100%;
+  font-size: 13.5px;
+}
+
+/* Выбранный статус окрашивает кнопку */
+.status-btn.status-1 { color: var(--status-watching); border-color: var(--status-watching); }
+.status-btn.status-2 { color: var(--status-planned); border-color: var(--status-planned); }
+.status-btn.status-3 { color: var(--status-completed); border-color: var(--status-completed); }
+.status-btn.status-4 { color: var(--status-hold); border-color: var(--status-hold); }
+.status-btn.status-5 { color: var(--status-dropped); border-color: var(--status-dropped); }
+
+/* Обычный курсор на постере и кадрах */
+.poster-open,
+.cover-btn {
+  cursor: default;
+}
