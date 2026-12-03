@@ -63,6 +63,7 @@ const CHANNELS = {
   PROGRESS_CLEAR: 'progress:clear',
   FULLSCREEN_CHANGED: 'window:fullscreen-changed',
   CACHE_CLEAR: 'cache:clear',
+  CLIPBOARD_WRITE: 'clipboard:write',
   CACHE_SIZE: 'cache:size',
   UPDATER_CHECK: 'updater:check',
   UPDATER_DOWNLOAD: 'updater:download',
@@ -122,6 +123,9 @@ const validators = {
     typeof v === 'string' && v.length > 0 && v.length <= 720 && v.trim().length > 0,
 
   isBool: (v) => v === undefined || v === null || typeof v === 'boolean',
+
+  /** Текст для буфера обмена: не пустой, с разумным потолком. */
+  isCopyText: (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 2000,
 
   areGenres: (v) =>
     v === undefined ||

@@ -67,6 +67,7 @@ const ALLOWED_CHANNELS = new Set([
   'progress:save',
   'progress:clear',
   'cache:clear',
+  'clipboard:write',
   'cache:size',
   'updater:check',
   'updater:download',
@@ -187,6 +188,10 @@ contextBridge.exposeInMainWorld('anixpas', {
   cache: {
     clear: () => invoke('cache:clear'),
     size: () => invoke('cache:size'),
+  },
+
+  clipboard: {
+    write: (text) => invoke('clipboard:write', { text }),
   },
 
   updater: {

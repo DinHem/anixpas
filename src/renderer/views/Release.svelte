@@ -12,7 +12,7 @@
   import ShotLightbox from '../components/ShotLightbox.svelte';
   import Carousel from '../components/Carousel.svelte';
   import Icon from '../components/Icon.svelte';
-  import { listLabel, listClass } from '../lib/lists.js';
+  import { LISTS, listLabel, listClass } from '../lib/lists.js';
   import { formatGrade, formatCount, formatDuration, formatBytes, plural, formatAgeRating } from '../lib/format.js';
 
   /** @type {{ id: number, onBack: () => void, onWatch: (id: number) => void, onOpen: (id: number) => void }} */
@@ -36,6 +36,61 @@
   let shotIndex = $state(-1);
   /** Постер открыт в том же просмотрщике. */
   let posterOpen = $state(false);
+
+  /** Меню «…»: копирование метаданных. */
+  let metaMenu = $state(false);
+  let copied = $state('');
+  /** @type {ReturnType<typeof setTimeout>|null} */
+  let copyTimer = null;
+
+  /** Анонс: вместо «Смотреть» показываем дату премьеры. */
+  let isAnnounce = $derived(release ? release.status === 'Анонс' : false);
+
+  /** @param {string} text @param {string} label */
+  async function copyMeta(text, label) {
+    if (!text) return;
+    metaMenu = false;
+    try {
+      await bridge.copyText(text);
+      copied = label;
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => (copied = ''), 2200);
+    } catch {
+      /* не скопировалось — молча */
+    }
+  }
+
+  /** @param {number|string} next */
+  async function changeStatus(next) {
+    if (!release) return;
+    const value = Number(next) || 0;
+    try {
+      await bridge.setListStatus(release.id, value);
+      release.listStatus = value || null;
+      if (onListChange) onListChange(release.id, value || null, Boolean(release.isFavorite));
+    } catch {
+      /* не изменилось — молча */
+    }
+  }
+
+  async function toggleFavorite() {
+    if (!release) return;
+    const next = !release.isFavorite;
+    try {
+      await bridge.setFavorite(release.id, next);
+      release.isFavorite = next;
+      if (onListChange) onListChange(release.id, release.listStatus ?? null, next);
+    } catch {
+      /* не изменилось — молча */
+    }
+  }
+
+  /** Кнопка комментариев: прыжок к блоку. */
+  function scrollToComments() {
+    const block = document.querySelector('.comments-block');
+    if (block) block.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
 
   /** @type {{ libriaId: number, torrents: any[] } | null} */
   let torrents = $state(null);
@@ -257,184 +312,156 @@
 {#if loading}
   <p class="meta dim">Загрузка…</p>
 {:else if release}
-  <div class="release-layout">
-    <!-- ЛЕВАЯ КОЛОНКА -->
-    <div class="col-left">
-      <div class="poster-big">
+  <article class="release-page">
+    <div class="release-hero">
+      <div class="hero-poster">
         {#if release.poster}
           <button class="poster-open" onclick={() => (posterOpen = true)} title="Открыть постер">
             <img src={release.poster} alt="" referrerpolicy="no-referrer" />
           </button>
         {/if}
-      </div>
 
-      <button class="btn-watch" onclick={() => onWatch(release.id)}>
-        <Icon name="play" size={18} />
-        Смотреть
-      </button>
-
-      <button
-        class="btn-list {release.listStatus ? listClass(release.listStatus) : ''}"
-        onclick={() => (showListMenu = true)}
-      >
-        {#if release.listStatus}
-          В списке: {listLabel(release.listStatus)}
+        {#if isAnnounce}
+          <div class="hero-premiere">
+            <span class="hero-premiere-date">
+              {release.releaseDate || seasonCap(release.season, release.year) || 'дата не объявлена'}
+            </span>
+            <span class="hero-premiere-hint">премьера</span>
+          </div>
         {:else}
-          + В список
-        {/if}
-      </button>
-
-      <div class="metrics">
-        <div class="metric">
-          <div class="metric-value">{formatGrade(release.grade)} ★</div>
-          <div class="metric-label">{formatCount(release.votes)} оценок</div>
-        </div>
-        <div class="metric">
-          <div class="metric-value">
-            {release.episodesReleased}{#if release.episodesTotal}{' из '}{release.episodesTotal}{/if}
-          </div>
-          <div class="metric-label">
-            {plural(release.episodesTotal || release.episodesReleased, ['эпизод', 'эпизода', 'эпизодов'])}
-            {#if release.duration}· по {formatDuration(release.duration)}{/if}
-          </div>
-        </div>
-        <div class="metric">
-          <div class="metric-value">{release.status || '—'}</div>
-          <div class="metric-label">
-            {release.category || ''}
-            {#if release.season || release.year}{' · '}{seasonLabel(release.season, release.year)}{/if}
-          </div>
-        </div>
-      </div>
-
-      {#if release.genres.length}
-        <div class="chips">
-          {#each release.genres as genre (genre)}
-            <button
-              class="chip chip-link"
-              onclick={() => onSearch && onSearch({ genres: [genre] })}
-              title={`Найти похожее по жанру «${genre}»`}
-            >
-              {genre}
-            </button>
-          {/each}
-        </div>
-      {/if}
-
-      <div class="details">
-        <h3>Подробности</h3>
-        {#if release.country}
-          <div class="row-info"><span class="meta">Страна</span><span>{release.country}</span></div>
-        {/if}
-        {#if release.studio}
-          <div class="row-info">
-            <span class="meta">Студия</span>
-            <button
-              class="info-link"
-              onclick={() => onSearch && onSearch({ studio: release.studio })}
-              title={`Все тайтлы студии ${release.studio}`}
-            >
-              {release.studio}
-            </button>
-          </div>
-        {/if}
-        {#if release.director}
-          <div class="row-info"><span class="meta">Режиссёр</span><span>{release.director}</span></div>
-        {/if}
-        {#if release.source}
-          <div class="row-info">
-            <span class="meta">Первоисточник</span>
-            <button
-              class="info-link"
-              onclick={() => onSearch && onSearch({ source: release.source })}
-              title={`Все тайтлы по первоисточнику «${release.source}»`}
-            >
-              {release.source}
-            </button>
-          </div>
-        {/if}
-        {#if release.season || release.year}
-          <div class="row-info">
-            <span class="meta">Сезон</span>
-            {#if /^\d{4}$/.test(String(release.year || ''))}
-              <button
-                class="info-link"
-                onclick={() =>
-                  onSearch && onSearch({ startYear: Number(release.year), endYear: Number(release.year) })}
-                title={`Все тайтлы ${release.year} года`}
-              >
-                {seasonCap(release.season, release.year)}
-              </button>
-            {:else}
-              <span>{seasonCap(release.season, release.year)}</span>
-            {/if}
-          </div>
-        {/if}
-        {#if release.releaseDate}
-          <div class="row-info"><span class="meta">Выход</span><span>{release.releaseDate}</span></div>
-        {/if}
-        {#if formatAgeRating(release.ageRating)}
-          <div class="row-info"><span class="meta">Возраст</span><span>{formatAgeRating(release.ageRating)}</span></div>
-        {/if}
-      </div>
-
-      {#if torrentsLoading}
-        <div class="details"><span class="meta dim">Ищем торренты…</span></div>
-      {:else if torrents && torrents.torrents.length > 0}
-        <div class="details">
-          <h3>Торренты <span class="meta dim">{torrents.torrents.length}</span></h3>
-          {#if torrentsError}<p class="err">{torrentsError}</p>{/if}
-          {#each torrents.torrents as t (t.hash)}
-            <div class="torrent-row">
-              <div class="torrent-info">
-                <div class="torrent-quality">
-                  {t.quality || t.type || '—'}
-                  {#if t.codec}<span class="meta dim">· {t.codec}</span>{/if}
-                </div>
-                <div class="meta dim">
-                  {formatBytes(t.size)} · {t.seeders}
-                  {plural(t.seeders, ['сид', 'сида', 'сидов'])}
-                </div>
-              </div>
-              <button
-                class="torrent-save"
-                disabled={saving === t.hash}
-                onclick={() => saveTorrent(t)}
-                title="Скачать .torrent"
-              >
-                {#if saving === t.hash}
-                  <Icon name="spinner" size={16} />
-                {:else}
-                  <Icon name="download" size={16} />
-                {/if}
-              </button>
-            </div>
-          {/each}
-          {#if notice}<p class="meta dim">{notice}</p>{/if}
-        </div>
-      {/if}
-    </div>
-
-    <!-- ПРАВАЯ КОЛОНКА -->
-    <div class="col-right">
-      <h1 class="release-title">
-        {release.title}
-        {#if release.isAdult}<span class="age">18+</span>{/if}
-      </h1>
-      {#if release.titleOriginal}
-        <div class="original">{release.titleOriginal}</div>
-      {/if}
-
-      {#if release.description}
-        <p class="desc" class:clamped={!expanded}>
-          {release.description}
-        </p>
-        {#if release.description.length > COVER_LIMIT}
-          <button class="linkbtn" onclick={() => (expanded = !expanded)}>
-            {expanded ? 'Свернуть' : 'Читать дальше'}
+          <button class="btn-watch" onclick={() => onWatch(release.id)}>
+            <Icon name="play" size={18} />
+            Смотреть
           </button>
         {/if}
-      {/if}
+      </div>
+
+      <div class="hero-main">
+        <h1 class="hero-title">
+          {release.title}
+          {#if formatAgeRating(release.ageRating)}
+            <span class="age">{formatAgeRating(release.ageRating)}</span>
+          {/if}
+        </h1>
+
+        {#if release.titleOriginal}
+          <div class="hero-original">{release.titleOriginal}</div>
+        {/if}
+
+        <div class="hero-actions">
+          <div class="hero-status">
+            <select
+              value={release.listStatus ?? 0}
+              onchange={(e) => changeStatus(e.currentTarget.value)}
+              aria-label="Список"
+            >
+              <option value={0}>Не в списке</option>
+              {#each LISTS as list (list.status)}
+                <option value={list.status}>{list.label}</option>
+              {/each}
+            </select>
+            <span class="icon"><Icon name="chevron-down" size={15} /></span>
+          </div>
+
+          <button
+            class="hero-btn"
+            class:active={release.isFavorite}
+            onclick={toggleFavorite}
+            title={release.isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+          >
+            <Icon name={release.isFavorite ? 'star-filled' : 'star'} size={16} />
+            {release.isFavorite ? 'В избранном' : 'В избранное'}
+          </button>
+
+          {#if release.commentCount > 0}
+            <button class="hero-btn icon-only" onclick={scrollToComments} title="К комментариям">
+              <Icon name="comment" size={17} />
+            </button>
+          {/if}
+
+          <button
+            class="hero-btn icon-only"
+            onclick={() => (metaMenu = !metaMenu)}
+            title="Скопировать данные"
+          >
+            <Icon name="more" size={17} />
+          </button>
+        </div>
+
+        <ul class="hero-facts">
+          <li>
+            <Icon name="globe" size={15} />
+            <span>
+            <span>
+              {#if release.country}{release.country}{/if}{#if release.country && (release.season || release.year)},{/if}
+              {#if release.season || release.year}{seasonCap(release.season, release.year)}{/if}
+            </span>
+          </li>
+
+          <li>
+            <Icon name="list" size={15} />
+            <span>
+              {release.episodesReleased || release.episodesTotal}{#if release.episodesTotal && release.episodesReleased && release.episodesTotal !== release.episodesReleased}{` из ${release.episodesTotal}`}{/if} эп
+              {#if release.duration}· ~{release.duration} мин{/if}
+            </span>
+          </li>
+
+          <li>
+            <Icon name="calendar" size={15} />
+            <span>
+              {release.category || 'Тайтл'}{#if release.status}, {release.status}{/if}
+              {#if release.releaseDate} · {release.releaseDate}{/if}
+            </span>
+          </li>
+
+          {#if release.studio || release.author}
+            <li>
+              <Icon name="user" size={15} />
+              <span>
+                {#if release.studio}{release.studio}{/if}
+                {#if release.author}{release.studio ? ', ' : ''}автор {release.author}{/if}
+              </span>
+            </li>
+          {/if}
+
+          {#if release.source}
+            <li>
+              <Icon name="book" size={15} />
+              <span>Источник: </span>
+              <button class="info-link" onclick={() => onSearch && onSearch({ source: release.source })}>
+                {release.source}
+              </button>
+            </li>
+          {/if}
+
+          {#if release.genres.length}
+            <li>
+              <Icon name="tag" size={15} />
+              <span class="hero-genres">
+                {#each release.genres as genre, i (genre)}
+                  {#if i > 0}<span class="dim">{' · '}</span>{/if}
+                  <button class="info-link" onclick={() => onSearch && onSearch({ genres: [genre] })}>
+                    {genre}
+                  </button>
+                {/each}
+              </span>
+            </li>
+          {/if}
+        </ul>
+
+        {#if release.description}
+          <p class="hero-desc" class:clamped={!expanded}>
+            {release.description}
+          </p>
+          {#if release.description.length > COVER_LIMIT}
+            <button class="linkbtn" onclick={() => (expanded = !expanded)}>
+              {expanded ? 'Свернуть' : 'Читать дальше'}
+            </button>
+          {/if}
+        {/if}
+      </div>
+    </div>
+
 
       {#if release.screenshots.length}
         <div class="section-block">
@@ -534,10 +561,6 @@
         </div>
       {/if}
 
-    </div>
-  </div>
-
-  <div class="release-wide">
       {#if votesTotal > 0}
         <div class="section-block">
           <h3>Оценки и списки</h3>
@@ -660,7 +683,46 @@
       {#if release.commentCount > 0}
         <Comments releaseId={release.id} initialCount={release.commentCount} {auth} {onLogin} />
       {/if}
-  </div>
+  </article>
+
+  {#if metaMenu && release}
+    <div class="menu-backdrop" role="presentation" onclick={() => (metaMenu = false)}>
+      <div class="list-menu meta-menu" role="dialog" onclick={(e) => e.stopPropagation()}>
+        <button class="menu-item" onclick={() => copyMeta(release.title, 'Название')}>
+          <span class="menu-icon"><Icon name="copy" size={16} /></span>
+          Копировать название
+        </button>
+        {#if release.titleOriginal}
+          <button class="menu-item" onclick={() => copyMeta(release.titleOriginal, 'Оригинальное название')}>
+            <span class="menu-icon"><Icon name="copy" size={16} /></span>
+            Копировать оригинальное
+          </button>
+        {/if}
+        {#if release.titleAlt}
+          <button class="menu-item" onclick={() => copyMeta(release.titleAlt, 'Альтернативные названия')}>
+            <span class="menu-icon"><Icon name="copy" size={16} /></span>
+            Копировать альтернативные
+          </button>
+        {/if}
+        <div class="menu-sep"></div>
+        <button class="menu-item" onclick={() => copyMeta(String(release.id), 'ID')}>
+          <span class="menu-icon"><Icon name="tag" size={16} /></span>
+          Копировать ID · {release.id}
+        </button>
+        <button
+          class="menu-item"
+          onclick={() => copyMeta(`https://anixart-app.com/release/${release.id}`, 'Ссылка')}
+        >
+          <span class="menu-icon"><Icon name="link" size={16} /></span>
+          Поделиться (копировать ссылку)
+        </button>
+      </div>
+    </div>
+  {/if}
+
+  {#if copied}
+    <div class="copy-toast">Скопировано: {copied}</div>
+  {/if}
 {/if}
 
 {#if posterOpen && release && release.poster}

@@ -196,6 +196,9 @@ export const bridge = {
     onProgress: (callback) => api.updater.onProgress(callback),
   },
 
+  /** @param {string} text */
+  copyText: (text) => unwrap(api.clipboard.write(text)),
+
   cacheSize: () => unwrap(api.cache.size()),
   cacheClear: () => unwrap(api.cache.clear()),
 };

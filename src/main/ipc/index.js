@@ -9,7 +9,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { app, ipcMain, BrowserWindow, dialog, shell } = require('electron');
+const { app, ipcMain, BrowserWindow, dialog, shell, clipboard } = require('electron');
 const { CHANNELS, validators, ok, fail } = require('./channels.js');
 const service = require('../service.js');
 const cache = require('../cache.js');
@@ -623,6 +623,13 @@ function registerIpc() {
   });
 
   // --- Кэш ---
+  register(CHANNELS.CLIPBOARD_WRITE, async (payload) => {
+    if (!validators.isPlainObject(payload)) return fail('invalid_args');
+    if (!validators.isCopyText(payload.text)) return fail('invalid_args');
+    clipboard.writeText(payload.text);
+    return ok(true);
+  });
+
   register(CHANNELS.CACHE_CLEAR, async (payload) => {
     if (!validators.isNoArgs(payload)) return fail('invalid_args');
     await cache.clear();

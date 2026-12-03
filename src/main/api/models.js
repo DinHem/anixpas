@@ -61,6 +61,8 @@ function toReleaseListItem(raw) {
     id: num(raw.id),
     title: str(raw.title_ru) || str(raw.title_original),
     titleOriginal: str(raw.title_original),
+    /** Альтернативные названия: строка с переводами строк (проверено 03.12.2026). */
+    titleAlt: str(raw.title_alt),
     year: str(raw.year),
     poster: posterOf(raw),
     genres: splitGenres(raw.genres),
