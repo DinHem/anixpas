@@ -5954,5 +5954,5 @@ button.primary:hover:not(:disabled) {
 .shot-image {
   background: transparent;
   box-shadow: none;
-  border-radius: 16px;
+  border-radius: 28px;
 }
