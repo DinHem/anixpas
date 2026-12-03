@@ -11,6 +11,7 @@
   import ReleaseCard from '../components/ReleaseCard.svelte';
   import ReleaseMenu from '../components/ReleaseMenu.svelte';
   import VirtualGrid from '../components/VirtualGrid.svelte';
+  import ScrollTop from '../components/ScrollTop.svelte';
   import { listLabel, listClass } from '../lib/lists.js';
 
   /**
@@ -19,9 +20,10 @@
    *   onBack: () => void,
    *   onOpenRelease: (id: number) => void,
    *   onListChange?: ((id: number, status: number|null, favorite: boolean) => void)|null,
+   *   active?: boolean,
    * }}
    */
-  let { id, onBack, onOpenRelease, onListChange = null } = $props();
+  let { id, onBack, onOpenRelease, onListChange = null, active = true } = $props();
 
   /** @type {any|null} */
   let collection = $state(null);
@@ -217,6 +219,8 @@
         />
       {/snippet}
     </VirtualGrid>
+
+    <ScrollTop {active} />
 
     {#if menuItem}
       <ReleaseMenu

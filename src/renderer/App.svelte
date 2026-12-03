@@ -33,12 +33,19 @@
   let catalogScroll = 0;
   let searchScroll = 0;
   let collectionsScroll = 0;
+  let collectionScroll = 0;
 
   /**
    * Витрина коллекций монтируется при первом заходе и дальше живёт в DOM:
    * иначе возврат из коллекции убивал бы поиск вместе с результатами.
    */
   let collectionsMounted = $state(false);
+
+  /**
+   * Карточка коллекции тоже остаётся в DOM: иначе возврат из тайтла
+   * пересоздавал её, терял прокрутку и заново грузил релизы.
+   */
+  let collectionMounted = $state(false);
 
   /** @type {HTMLElement|null} */
   let mainEl = null;
@@ -58,16 +65,42 @@
     if (view === 'catalog') catalogScroll = el.scrollTop;
     else if (view === 'search') searchScroll = el.scrollTop;
     else if (view === 'collections') collectionsScroll = el.scrollTop;
+    else if (view === 'collection') collectionScroll = el.scrollTop;
   }
 
-  /** Восстанавливает прокрутку после перерисовки. */
+  /**
+   * Восстанавливает прокрутку после перерисовки.
+   *
+   * Виртуализированные сетки в keepalive-экранах пересчитывают высоту
+   * асинхронно (ResizeObserver после снятия display:none), поэтому одной
+   * установки scrollTop мало — повторяем в следующем кадре и через 180 мс.
+   */
   async function restoreScroll() {
     await tick();
     if (!mainEl) return;
-    if (view === 'catalog') mainEl.scrollTop = catalogScroll;
-    else if (view === 'search') mainEl.scrollTop = searchScroll;
-    else if (view === 'collections') mainEl.scrollTop = collectionsScroll;
-    else mainEl.scrollTop = 0;
+
+    const targetView = view;
+    const target =
+      targetView === 'catalog'
+        ? catalogScroll
+        : targetView === 'search'
+          ? searchScroll
+          : targetView === 'collections'
+            ? collectionsScroll
+            : targetView === 'collection'
+              ? collectionScroll
+              : 0;
+
+    mainEl.scrollTop = target;
+    if (!target) return;
+
+    const repeat = () => {
+      if (view !== targetView || !mainEl) return;
+      if (Math.abs(mainEl.scrollTop - target) > 4) mainEl.scrollTop = target;
+    };
+
+    requestAnimationFrame(repeat);
+    setTimeout(repeat, 180);
   }
 
   /** @param {string} next */
@@ -89,7 +122,10 @@
     rememberScroll(mainEl);
     previousView = view === 'collection' ? previousView : 'collections';
     collectionsMounted = true;
+    // Другая коллекция — своя прокрутка с начала.
+    if (collectionId !== id) collectionScroll = 0;
     collectionId = id;
+    collectionMounted = true;
     view = 'collection';
     await restoreScroll();
   }
@@ -158,6 +194,7 @@
     } else if (/^collection:\d+$/.test(hash)) {
       collectionsMounted = true;
       collectionId = Number(hash.split(':')[1]);
+      collectionMounted = true;
       view = 'collection';
     } else if (['search', 'profile', 'bookmarks', 'status'].includes(hash)) {
       view = hash;
@@ -273,15 +310,21 @@
       </div>
     {/if}
 
-    {#if view === 'collection'}
-      {#key collectionId}
-        <Collection
-          id={collectionId}
-          onBack={() => navigate('collections')}
-          onOpenRelease={openRelease}
-        />
-      {/key}
-    {:else if view === 'profile'}
+    {#if collectionMounted}
+      <div class="keepalive" class:inactive={view !== 'collection'}>
+        {#key collectionId}
+          <Collection
+            id={collectionId}
+            onBack={() => navigate('collections')}
+            onOpenRelease={openRelease}
+            onListChange={applyListChange}
+            active={view === 'collection'}
+          />
+        {/key}
+      </div>
+    {/if}
+
+    {#if view === 'profile'}
       <Profile
         {auth}
         onLogin={() => (showAuth = true)}
