@@ -5912,3 +5912,39 @@ button.primary:hover:not(:disabled) {
 .cover-btn {
   cursor: default;
 }
+
+/* Постер в шапке: картинка заполняет контейнер целиком, скругление — у контейнера.
+   Иначе по краям просвечивал фон .poster-big (серые полосы). */
+.poster-big {
+  border-radius: 14px;
+}
+
+.hero-poster .poster-open {
+  height: 100%;
+}
+
+.hero-poster .poster-open img {
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+/* Постер: контейнер с пропорцией 2:3 и обрезкой — без зазоров и полос по краям */
+.hero-poster .poster-open {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 0;
+  border: none;
+  background: var(--panel-2);
+}
+
+.hero-poster .poster-open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  display: block;
+}
