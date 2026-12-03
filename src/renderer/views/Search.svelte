@@ -18,8 +18,18 @@
   import { collectFresh } from '../lib/collect.js';
   import { listLabel, listClass } from '../lib/lists.js';
 
-  /** @type {{ onOpen: (id: number) => void }} */
-  let { onOpen, patch = null } = $props();
+  /**
+   * @type {{
+   *   onOpen: (id: number) => void,
+   *   patch?: any,
+   *   preset?: { genres?: string[], studio?: string, source?: string, startYear?: number, endYear?: number, seq?: number }|null,
+   *   onBack?: (() => void)|null,
+   * }}
+   */
+  let { onOpen, patch = null, preset = null, onBack = null } = $props();
+
+  /** Какой пресет уже применили — чтобы не срабатывал повторно. */
+  let appliedPresetSeq = 0;
 
   /** Сколько последних запросов помним. */
   const HISTORY_LIMIT = 8;
@@ -309,6 +319,35 @@
     }
   }
 
+  /**
+   * Фильтр, пришедший из карточки тайтла (жанр, студия, первоисточник, год).
+   * Каждый переход — новое поколение seq, поэтому повторно не применяется.
+   */
+  $effect(() => {
+    if (!preset || !preset.seq || preset.seq === appliedPresetSeq) return;
+    appliedPresetSeq = preset.seq;
+
+    /** @type {any} */
+    const next = { sort: 0 };
+    if (preset.genres && preset.genres.length) next.genres = [...preset.genres];
+    if (preset.studio) next.studio = preset.studio;
+    if (preset.source) next.source = preset.source;
+    if (Number.isInteger(preset.startYear)) next.startYear = preset.startYear;
+    if (Number.isInteger(preset.endYear)) next.endYear = preset.endYear;
+
+    query = '';
+    lastQuery = '';
+    mode = 'filter';
+    filters = next;
+    results = [];
+    page = 0;
+    exhausted = false;
+    searched = true;
+    error = '';
+
+    load(true);
+  });
+
   onMount(() => {
     bridge.settings
       .all()
@@ -354,6 +393,9 @@
 </script>
 
 <div class="catalog-head">
+  {#if onBack}
+    <button class="back-link" onclick={onBack}>← к тайтлу</button>
+  {/if}
   <h2>{mode === 'filter' && searched ? 'Подбор по фильтрам' : 'Поиск'}</h2>
 
   <div class="head-right">

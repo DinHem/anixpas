@@ -34,6 +34,7 @@
   let searchScroll = 0;
   let collectionsScroll = 0;
   let collectionScroll = 0;
+  let releaseScroll = 0;
 
   /**
    * Витрина коллекций монтируется при первом заходе и дальше живёт в DOM:
@@ -55,6 +56,12 @@
   let showAuth = $state(false);
   /** Счётчик принудительного обновления каталога при возврате. */
   let catalogRefresh = $state(0);
+  /** Поиск, открытый из карточки тайтла: какие фильтры применить. */
+  /** @type {{ genres?: string[], studio?: string, source?: string, startYear?: number, endYear?: number, seq?: number }|null} */
+  let searchPreset = $state(null);
+  /** Показывать ли в поиске кнопку «назад» — только если пришли из карточки. */
+  let searchFromRelease = $state(false);
+
   /** Последнее изменение списка из карточки: его подхватывают keepalive-экраны. */
   /** @type {{id:number, listStatus:number|null, isFavorite:boolean, seq:number}|null} */
   let listPatch = $state(null);
@@ -66,6 +73,7 @@
     else if (view === 'search') searchScroll = el.scrollTop;
     else if (view === 'collections') collectionsScroll = el.scrollTop;
     else if (view === 'collection') collectionScroll = el.scrollTop;
+    else if (view === 'release') releaseScroll = el.scrollTop;
   }
 
   /**
@@ -89,7 +97,9 @@
             ? collectionsScroll
             : targetView === 'collection'
               ? collectionScroll
-              : 0;
+              : targetView === 'release'
+                ? releaseScroll
+                : 0;
 
     mainEl.scrollTop = target;
     if (!target) return;
@@ -108,6 +118,7 @@
     rememberScroll(mainEl);
     if (next === 'catalog' && view !== 'catalog') catalogRefresh += 1;
     if (next === 'collections') collectionsMounted = true;
+    if (next === 'search') searchFromRelease = false;
     view = next;
     await restoreScroll();
   }
@@ -115,6 +126,28 @@
   /** @param {number} id @param {number|null} status @param {boolean} favorite */
   function applyListChange(id, status, favorite) {
     listPatch = { id, listStatus: status, isFavorite: favorite, seq: (listPatch ? listPatch.seq : 0) + 1 };
+  }
+
+  /**
+   * Переход в поиск с готовым фильтром из карточки (жанр, студия, год…).
+   * @param {{ genres?: string[], studio?: string, source?: string, startYear?: number, endYear?: number }} preset
+   */
+  async function openSearchWith(preset) {
+    rememberScroll(mainEl);
+    searchFromRelease = true;
+    searchPreset = {
+      ...preset,
+      seq: (searchPreset && searchPreset.seq ? searchPreset.seq : 0) + 1,
+    };
+    view = 'search';
+    if (mainEl) mainEl.scrollTop = 0;
+  }
+
+  /** Возврат из такого поиска — обратно в карточку. */
+  async function backFromSearch() {
+    searchFromRelease = false;
+    view = 'release';
+    await restoreScroll();
   }
 
   /** @param {number} id */
@@ -144,6 +177,7 @@
     }
 
     releaseId = id;
+    releaseScroll = 0;
     view = 'release';
     await restoreScroll();
   }
@@ -234,6 +268,9 @@
       } else if (view === 'status') {
         event.preventDefault();
         navigate('catalog');
+      } else if (view === 'search' && searchFromRelease) {
+        event.preventDefault();
+        backFromSearch();
       }
     };
 
@@ -301,7 +338,12 @@
     </div>
 
     <div class="keepalive" class:inactive={view !== 'search'}>
-      <Search onOpen={openRelease} patch={listPatch} />
+      <Search
+        onOpen={openRelease}
+        patch={listPatch}
+        preset={searchPreset}
+        onBack={searchFromRelease ? backFromSearch : null}
+      />
     </div>
 
     {#if collectionsMounted}
@@ -361,6 +403,7 @@
           onWatch={() => navigate('watch')}
           onOpen={openRelease}
           onListChange={applyListChange}
+          onSearch={openSearchWith}
           {auth}
           onLogin={() => (showAuth = true)}
         />

@@ -23,6 +23,7 @@
     onListChange = null,
     auth = { authorized: false, profile: null },
     onLogin = () => {},
+    onSearch = null,
   } = $props();
 
   /** @type {any|null} */
@@ -304,7 +305,13 @@
       {#if release.genres.length}
         <div class="chips">
           {#each release.genres as genre (genre)}
-            <span class="chip">{genre}</span>
+            <button
+              class="chip chip-link"
+              onclick={() => onSearch && onSearch({ genres: [genre] })}
+              title={`Найти похожее по жанру «${genre}»`}
+            >
+              {genre}
+            </button>
           {/each}
         </div>
       {/if}
@@ -315,18 +322,47 @@
           <div class="row-info"><span class="meta">Страна</span><span>{release.country}</span></div>
         {/if}
         {#if release.studio}
-          <div class="row-info"><span class="meta">Студия</span><span>{release.studio}</span></div>
+          <div class="row-info">
+            <span class="meta">Студия</span>
+            <button
+              class="info-link"
+              onclick={() => onSearch && onSearch({ studio: release.studio })}
+              title={`Все тайтлы студии ${release.studio}`}
+            >
+              {release.studio}
+            </button>
+          </div>
         {/if}
         {#if release.director}
           <div class="row-info"><span class="meta">Режиссёр</span><span>{release.director}</span></div>
         {/if}
         {#if release.source}
-          <div class="row-info"><span class="meta">Первоисточник</span><span>{release.source}</span></div>
+          <div class="row-info">
+            <span class="meta">Первоисточник</span>
+            <button
+              class="info-link"
+              onclick={() => onSearch && onSearch({ source: release.source })}
+              title={`Все тайтлы по первоисточнику «${release.source}»`}
+            >
+              {release.source}
+            </button>
+          </div>
         {/if}
         {#if release.season || release.year}
           <div class="row-info">
             <span class="meta">Сезон</span>
-            <span>{seasonCap(release.season, release.year)}</span>
+            {#if /^\d{4}$/.test(String(release.year || ''))}
+              <button
+                class="info-link"
+                onclick={() =>
+                  onSearch && onSearch({ startYear: Number(release.year), endYear: Number(release.year) })}
+                title={`Все тайтлы ${release.year} года`}
+              >
+                {seasonCap(release.season, release.year)}
+              </button>
+            {:else}
+              <span>{seasonCap(release.season, release.year)}</span>
+            {/if}
           </div>
         {/if}
         {#if release.releaseDate}
