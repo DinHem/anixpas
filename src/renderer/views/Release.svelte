@@ -9,6 +9,7 @@
   import Comments from '../components/Comments.svelte';
   import ReleaseMenu from '../components/ReleaseMenu.svelte';
   import VideoModal from '../components/VideoModal.svelte';
+  import ShotLightbox from '../components/ShotLightbox.svelte';
   import Icon from '../components/Icon.svelte';
   import { listLabel, listClass } from '../lib/lists.js';
   import { formatGrade, formatCount, formatDuration, formatBytes, plural, formatAgeRating } from '../lib/format.js';
@@ -29,6 +30,8 @@
   let loading = $state(true);
   let error = $state('');
   let expanded = $state(false);
+  /** Индекс открытого кадра в лайтбоксе, -1 — закрыт. */
+  let shotIndex = $state(-1);
 
   /** @type {{ libriaId: number, torrents: any[] } | null} */
   let torrents = $state(null);
@@ -396,8 +399,10 @@
         <div class="section-block">
           <h3>Кадры <span class="meta dim">{release.screenshots.length}</span></h3>
           <div class="covers">
-            {#each release.screenshots as shot (shot)}
-              <img src={shot} alt="" loading="lazy" referrerpolicy="no-referrer" />
+            {#each release.screenshots as shot, index (shot)}
+              <button class="cover-btn" onclick={() => (shotIndex = index)} title="Открыть кадр">
+                <img src={shot} alt="" loading="lazy" referrerpolicy="no-referrer" />
+              </button>
             {/each}
           </div>
         </div>
@@ -513,7 +518,13 @@
           </div>
 
           <div class="your-vote">
-            <span class="meta">Ваша оценка</span>
+            <div class="your-vote-text">
+              <span class="your-vote-title">Ваша оценка</span>
+              <span class="your-vote-value" class:empty={!release.yourVote}>
+                {release.yourVote ? `${release.yourVote} из 5` : 'не поставлена'}
+              </span>
+            </div>
+
             <div class="stars">
               {#each [1, 2, 3, 4, 5] as star (star)}
                 <button
@@ -530,10 +541,26 @@
                     }
                   }}
                 >
-                  <Icon name={release.yourVote >= star ? 'star-filled' : 'star'} size={18} />
+                  <Icon name={release.yourVote >= star ? 'star-filled' : 'star'} size={26} />
                 </button>
               {/each}
             </div>
+
+            {#if release.yourVote}
+              <button
+                class="linkbtn small"
+                onclick={async () => {
+                  try {
+                    await bridge.setVote(release.id, 0);
+                    release.yourVote = null;
+                  } catch {
+                    /* не снялась — молча */
+                  }
+                }}
+              >
+                Сбросить
+              </button>
+            {/if}
           </div>
 
           {#if listsTotal > 0}
@@ -546,6 +573,7 @@
               <div class="lists-bar">
                 <span class="seg watching" style="width:{share(release.lists.watching, listsTotal)}%"></span>
                 <span class="seg planned" style="width:{share(release.lists.planned, listsTotal)}%"></span>
+                <span class="seg completed" style="width:{share(release.lists.completed, listsTotal)}%"></span>
                 <span class="seg hold" style="width:{share(release.lists.holdOn, listsTotal)}%"></span>
                 <span class="seg dropped" style="width:{share(release.lists.dropped, listsTotal)}%"></span>
               </div>
@@ -553,6 +581,7 @@
               <div class="lists-legend">
                 <span><i class="dot watching"></i>Смотрю {formatCount(release.lists.watching)}</span>
                 <span><i class="dot planned"></i>В планах {formatCount(release.lists.planned)}</span>
+                <span><i class="dot completed"></i>Просмотрено {formatCount(release.lists.completed)}</span>
                 <span><i class="dot hold"></i>Отложено {formatCount(release.lists.holdOn)}</span>
                 <span><i class="dot dropped"></i>Брошено {formatCount(release.lists.dropped)}</span>
               </div>
@@ -588,6 +617,14 @@
       {/if}
     </div>
   </div>
+{/if}
+
+{#if shotIndex >= 0 && release}
+  <ShotLightbox
+    shots={release.screenshots}
+    start={shotIndex}
+    onClose={() => (shotIndex = -1)}
+  />
 {/if}
 
 {#if videoModal !== null && release}

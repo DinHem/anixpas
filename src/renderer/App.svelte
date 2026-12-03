@@ -214,7 +214,7 @@
       if (showAuth) return;
 
       const modal = document.querySelector(
-        '.modal-backdrop, .list-menu, .video-modal-backdrop, .update-modal-backdrop'
+        '.modal-backdrop, .list-menu, .video-modal-backdrop, .update-modal-backdrop, .shot-backdrop'
       );
       if (modal) return;
 
