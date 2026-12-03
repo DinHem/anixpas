@@ -5781,3 +5781,77 @@ button.primary:hover:not(:disabled) {
   font-size: 12.5px;
   box-shadow: var(--shadow-2);
 }
+
+/* Возраст — в акцентных цветах, а не красным */
+.hero-title .age {
+  background: var(--accent-weak);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+}
+
+/* Кнопка статуса и поповер вместо нативного селекта */
+.hero-status {
+  position: relative;
+}
+
+.status-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 140ms;
+}
+
+.status-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.status-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.status-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 31;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-2);
+}
+
+/* «В списках у людей» — карточка, легенда влево и без нулевых */
+.lists {
+  padding: 14px 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--panel-2);
+}
+
+.lists-head {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lists-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px 22px;
+  grid-template-columns: none;
+}

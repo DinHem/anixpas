@@ -39,6 +39,8 @@
 
   /** Меню «…»: копирование метаданных. */
   let metaMenu = $state(false);
+  /** Выпадающий список статусов в шапке. */
+  let statusMenu = $state(false);
   let copied = $state('');
   /** @type {ReturnType<typeof setTimeout>|null} */
   let copyTimer = null;
@@ -350,17 +352,51 @@
 
         <div class="hero-actions">
           <div class="hero-status">
-            <select
-              value={release.listStatus ?? 0}
-              onchange={(e) => changeStatus(e.currentTarget.value)}
-              aria-label="Список"
+            <button
+              type="button"
+              class="status-btn"
+              onclick={() => (statusMenu = !statusMenu)}
+              aria-haspopup="listbox"
+              aria-expanded={statusMenu}
             >
-              <option value={0}>Не в списке</option>
-              {#each LISTS as list (list.status)}
-                <option value={list.status}>{list.label}</option>
-              {/each}
-            </select>
-            <span class="icon"><Icon name="chevron-down" size={15} /></span>
+              {release.listStatus ? listLabel(release.listStatus) : 'Не в списке'}
+              <Icon name="chevron-down" size={15} />
+            </button>
+
+            {#if statusMenu}
+              <div class="status-backdrop" role="presentation" onclick={() => (statusMenu = false)}></div>
+              <div class="status-menu" role="listbox">
+                <button
+                  class="menu-item"
+                  class:active={!release.listStatus}
+                  onclick={() => {
+                    changeStatus(0);
+                    statusMenu = false;
+                  }}
+                >
+                  <span class="menu-icon">
+                    {#if !release.listStatus}<Icon name="check" size={15} />{/if}
+                  </span>
+                  Не в списке
+                </button>
+
+                {#each LISTS as list (list.status)}
+                  <button
+                    class="menu-item"
+                    class:active={release.listStatus === list.status}
+                    onclick={() => {
+                      changeStatus(list.status);
+                      statusMenu = false;
+                    }}
+                  >
+                    <span class="menu-icon">
+                      {#if release.listStatus === list.status}<Icon name="check" size={15} />{/if}
+                    </span>
+                    {list.label}
+                  </button>
+                {/each}
+              </div>
+            {/if}
           </div>
 
           <button
@@ -401,7 +437,11 @@
           <li>
             <Icon name="list" size={15} />
             <span>
-              {release.episodesReleased || release.episodesTotal}{#if release.episodesTotal && release.episodesReleased && release.episodesTotal !== release.episodesReleased}{` из ${release.episodesTotal}`}{/if} эп
+              {#if release.episodesReleased || release.episodesTotal}
+                {release.episodesReleased || release.episodesTotal}{#if release.episodesTotal && release.episodesReleased && release.episodesTotal !== release.episodesReleased}{` из ${release.episodesTotal}`}{/if} эп
+                {#if release.duration} · {/if}
+              {/if}
+              {#if release.duration}~{release.duration} мин{/if}
               {#if release.duration}· ~{release.duration} мин{/if}
             </span>
           </li>
@@ -414,12 +454,22 @@
             </span>
           </li>
 
-          {#if release.studio || release.author}
+          {#if release.studio || release.director || release.author}
             <li>
               <Icon name="user" size={15} />
               <span>
-                {#if release.studio}{release.studio}{/if}
-                {#if release.author}{release.studio ? ', ' : ''}автор {release.author}{/if}
+                {#if release.studio}
+                  Студия:
+                  <button class="info-link" onclick={() => onSearch && onSearch({ studio: release.studio })}>
+                    {release.studio}
+                  </button>
+                {/if}
+                {#if release.director}
+                  {release.studio ? ' · ' : ''}Режиссёр: {release.director}
+                {/if}
+                {#if release.author}
+                  {release.studio || release.director ? ' · ' : ''}Автор оригинала: {release.author}
+                {/if}
               </span>
             </li>
           {/if}
@@ -631,30 +681,41 @@
             {/if}
           </div>
 
-          {#if listsTotal > 0}
-            <div class="lists">
-              <div class="lists-head">
-                <span>В списках у людей</span>
-                <span class="meta dim">{formatCount(listsTotal)}</span>
-              </div>
+        </div>
+      {/if}
 
-              <div class="lists-bar">
-                <span class="seg watching" style="width:{share(release.lists.watching, listsTotal)}%"></span>
-                <span class="seg planned" style="width:{share(release.lists.planned, listsTotal)}%"></span>
-                <span class="seg completed" style="width:{share(release.lists.completed, listsTotal)}%"></span>
-                <span class="seg hold" style="width:{share(release.lists.holdOn, listsTotal)}%"></span>
-                <span class="seg dropped" style="width:{share(release.lists.dropped, listsTotal)}%"></span>
-              </div>
+      {#if listsTotal > 0}
+        <div class="lists">
+          <div class="lists-head">
+            <span>В списках у людей</span>
+            <span class="meta dim">{formatCount(listsTotal)}</span>
+          </div>
 
-              <div class="lists-legend">
-                <span><i class="dot watching"></i>Смотрю {formatCount(release.lists.watching)}</span>
-                <span><i class="dot planned"></i>В планах {formatCount(release.lists.planned)}</span>
-                <span><i class="dot completed"></i>Просмотрено {formatCount(release.lists.completed)}</span>
-                <span><i class="dot hold"></i>Отложено {formatCount(release.lists.holdOn)}</span>
-                <span><i class="dot dropped"></i>Брошено {formatCount(release.lists.dropped)}</span>
-              </div>
-            </div>
-          {/if}
+          <div class="lists-bar">
+            <span class="seg watching" style="width:{share(release.lists.watching, listsTotal)}%"></span>
+            <span class="seg planned" style="width:{share(release.lists.planned, listsTotal)}%"></span>
+            <span class="seg completed" style="width:{share(release.lists.completed, listsTotal)}%"></span>
+            <span class="seg hold" style="width:{share(release.lists.holdOn, listsTotal)}%"></span>
+            <span class="seg dropped" style="width:{share(release.lists.dropped, listsTotal)}%"></span>
+          </div>
+
+          <div class="lists-legend">
+            {#if release.lists.watching > 0}
+              <span><i class="dot watching"></i>Смотрю {formatCount(release.lists.watching)}</span>
+            {/if}
+            {#if release.lists.planned > 0}
+              <span><i class="dot planned"></i>В планах {formatCount(release.lists.planned)}</span>
+            {/if}
+            {#if release.lists.completed > 0}
+              <span><i class="dot completed"></i>Просмотрено {formatCount(release.lists.completed)}</span>
+            {/if}
+            {#if release.lists.holdOn > 0}
+              <span><i class="dot hold"></i>Отложено {formatCount(release.lists.holdOn)}</span>
+            {/if}
+            {#if release.lists.dropped > 0}
+              <span><i class="dot dropped"></i>Брошено {formatCount(release.lists.dropped)}</span>
+            {/if}
+          </div>
         </div>
       {/if}
 
