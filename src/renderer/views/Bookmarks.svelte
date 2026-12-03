@@ -19,6 +19,7 @@
   import CollectionCard from '../components/CollectionCard.svelte';
   import ReleaseMenu from '../components/ReleaseMenu.svelte';
   import Icon from '../components/Icon.svelte';
+  import ScrollTop from '../components/ScrollTop.svelte';
 
   /**
    * @type {{
@@ -589,6 +590,8 @@
       </div>
     </div>
   {/if}
+
+  <ScrollTop />
 
   <div class="foot" bind:this={sentinel}>
     {#if loading}

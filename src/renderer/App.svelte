@@ -306,7 +306,7 @@
 
     {#if collectionsMounted}
       <div class="keepalive" class:inactive={view !== 'collections'}>
-        <Collections onOpen={openCollection} />
+        <Collections onOpen={openCollection} active={view === 'collections'} />
       </div>
     {/if}
 

@@ -11,13 +11,15 @@
   import Icon from '../components/Icon.svelte';
   import CollectionCard from '../components/CollectionCard.svelte';
   import CollectionRow from '../components/CollectionRow.svelte';
+  import ScrollTop from '../components/ScrollTop.svelte';
 
   /**
    * @type {{
    *   onOpen: (id: number) => void,
+   *   active?: boolean,
    * }}
    */
-  let { onOpen } = $props();
+  let { onOpen, active = true } = $props();
 
   /** @type {{weekly: any[], my: any[], recommended: any[], myCount: number}} */
   let hub = $state({ weekly: [], my: [], recommended: [], myCount: 0 });
@@ -285,6 +287,8 @@
       {/if}
 
       <div class="coll-sentinel" bind:this={sentinel}></div>
+
+      <ScrollTop {active} />
     </section>
   {/if}
 {/if}
