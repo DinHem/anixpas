@@ -10,6 +10,7 @@
   import ReleaseMenu from '../components/ReleaseMenu.svelte';
   import VideoModal from '../components/VideoModal.svelte';
   import ShotLightbox from '../components/ShotLightbox.svelte';
+  import Carousel from '../components/Carousel.svelte';
   import Icon from '../components/Icon.svelte';
   import { listLabel, listClass } from '../lib/lists.js';
   import { formatGrade, formatCount, formatDuration, formatBytes, plural, formatAgeRating } from '../lib/format.js';
@@ -33,6 +34,8 @@
   let expanded = $state(false);
   /** Индекс открытого кадра в лайтбоксе, -1 — закрыт. */
   let shotIndex = $state(-1);
+  /** Постер открыт в том же просмотрщике. */
+  let posterOpen = $state(false);
 
   /** @type {{ libriaId: number, torrents: any[] } | null} */
   let torrents = $state(null);
@@ -259,7 +262,9 @@
     <div class="col-left">
       <div class="poster-big">
         {#if release.poster}
-          <img src={release.poster} alt="" referrerpolicy="no-referrer" />
+          <button class="poster-open" onclick={() => (posterOpen = true)} title="Открыть постер">
+            <img src={release.poster} alt="" referrerpolicy="no-referrer" />
+          </button>
         {/if}
       </div>
 
@@ -434,13 +439,13 @@
       {#if release.screenshots.length}
         <div class="section-block">
           <h3>Кадры <span class="meta dim">{release.screenshots.length}</span></h3>
-          <div class="covers">
+          <Carousel trackClass="covers-track">
             {#each release.screenshots as shot, index (shot)}
               <button class="cover-btn" onclick={() => (shotIndex = index)} title="Открыть кадр">
                 <img src={shot} alt="" loading="lazy" referrerpolicy="no-referrer" />
               </button>
             {/each}
-          </div>
+          </Carousel>
         </div>
       {/if}
 
@@ -529,6 +534,10 @@
         </div>
       {/if}
 
+    </div>
+  </div>
+
+  <div class="release-wide">
       {#if votesTotal > 0}
         <div class="section-block">
           <h3>Оценки и списки</h3>
@@ -629,7 +638,7 @@
       {#if release.recommendations.length > 0}
         <div class="section-block">
           <h3>Рекомендуем также</h3>
-          <div class="reco">
+          <Carousel trackClass="reco-track">
             {#each release.recommendations as rec (rec.id)}
               <button class="reco-card" onclick={() => onOpen(rec.id)}>
                 <div class="reco-poster">
@@ -644,15 +653,18 @@
                 </div>
               </button>
             {/each}
-          </div>
+          </Carousel>
         </div>
       {/if}
 
       {#if release.commentCount > 0}
         <Comments releaseId={release.id} initialCount={release.commentCount} {auth} {onLogin} />
       {/if}
-    </div>
   </div>
+{/if}
+
+{#if posterOpen && release && release.poster}
+  <ShotLightbox shots={[release.poster]} start={0} onClose={() => (posterOpen = false)} />
 {/if}
 
 {#if shotIndex >= 0 && release}

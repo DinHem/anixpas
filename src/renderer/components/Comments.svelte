@@ -4,12 +4,15 @@
    *
    * Это РЕЙТИНГ, а не лайки: голос вверх/вниз, счётчик уходит в минус
    * (docs/next/api/04-comments.md §19). Повторный голос снимает голос.
+   *
+   * Раскладка — как в оригинале: имя, ниже две серые строки (время и «на момент
+   * выхода»), текст, «Ответить»; рейтинг отдельной колонкой справа по центру.
    */
   import { onMount } from 'svelte';
   import Icon from './Icon.svelte';
   import CommentComposer from './CommentComposer.svelte';
   import { bridge } from '../lib/bridge.js';
-  import { timeAgo, formatCount } from '../lib/format.js';
+  import { timeAgo, formatCount, plural } from '../lib/format.js';
 
   /**
    * @type {{
@@ -341,12 +344,43 @@
   });
 </script>
 
+{#snippet ratingFor(c, big = true)}
+  <div class="comment-rating">
+    <button
+      class="vote-btn"
+      class:active={c.myVote === 1}
+      onclick={() => voteFor(c, 1)}
+      aria-label="Понизить рейтинг"
+      title="Понизить рейтинг"
+    >
+      <Icon name="chevron-down" size={big ? 17 : 15} />
+    </button>
+
+    <span class="vote-count" class:positive={c.voteCount > 0} class:negative={c.voteCount < 0}>
+      {c.voteCount}
+    </span>
+
+    <button
+      class="vote-btn"
+      class:active={c.myVote === 2}
+      onclick={() => voteFor(c, 2)}
+      aria-label="Повысить рейтинг"
+      title="Повысить рейтинг"
+    >
+      <Icon name="chevron-up" size={big ? 17 : 15} />
+    </button>
+  </div>
+{/snippet}
+
 <div class="section-block comments-block">
   <div class="comments-head">
-    <h3>
-      Комментарии
-      {#if total}<span class="meta dim">{formatCount(total)}</span>{/if}
-    </h3>
+    <div class="comments-head-text">
+      <h3>
+        Комментарии
+        {#if total}<span class="meta dim">{formatCount(total)}</span>{/if}
+      </h3>
+      <p class="comments-sub">Популярные и актуальные</p>
+    </div>
 
     {#if expanded}
       <div class="segmented">
@@ -393,11 +427,12 @@
             {#if comment.author.badge}
               <span class="tag">{comment.author.badge}</span>
             {/if}
-            <span class="meta dim">{timeAgo(comment.timestamp)}</span>
-            {#if comment.episode}
-              <span class="meta dim">· на моменте выхода {comment.episode} серии</span>
-            {/if}
           </div>
+
+          <div class="comment-sub">{timeAgo(comment.timestamp)}</div>
+          {#if comment.episode}
+            <div class="comment-sub">На момент выхода {comment.episode} серии</div>
+          {/if}
 
           {#if editingId === comment.id}
             <CommentComposer
@@ -436,45 +471,23 @@
                 {/if}
               {/if}
 
-              {#if comment.replies > 0}
-                <button class="linkbtn small" onclick={() => toggleReplies(comment.id)}>
-                  {replies[comment.id] ? 'Скрыть ответы' : `Ответы (${comment.replies})`}
-                </button>
-              {/if}
-
               {#if comment.isEdited}
                 <span class="meta dim">изменён</span>
               {/if}
             </div>
-
-            <div class="rating">
-              <button
-                class="vote-btn"
-                class:active={comment.myVote === 1}
-                onclick={() => voteFor(comment, 1)}
-                aria-label="Понизить рейтинг"
-                title="Понизить рейтинг"
-              >
-                <Icon name="chevron-down" size={17} />
-              </button>
-
-              <span
-                class="vote-count"
-                class:positive={comment.voteCount > 0}
-                class:negative={comment.voteCount < 0}
-              >{comment.voteCount}</span>
-
-              <button
-                class="vote-btn"
-                class:active={comment.myVote === 2}
-                onclick={() => voteFor(comment, 2)}
-                aria-label="Повысить рейтинг"
-                title="Повысить рейтинг"
-              >
-                <Icon name="chevron-up" size={17} />
-              </button>
-            </div>
           </div>
+
+          {#if comment.replies > 0}
+            <button class="replies-toggle" onclick={() => toggleReplies(comment.id)}>
+              {#if replies[comment.id]}
+                Скрыть ответы
+              {:else}
+                Показать {comment.replies}
+                {plural(comment.replies, ['ответ', 'ответа', 'ответов'])}
+              {/if}
+              <Icon name={replies[comment.id] ? 'chevron-up' : 'chevron-down'} size={14} />
+            </button>
+          {/if}
 
           {#if replyTo && replyTo.commentId === comment.id}
             <div class="reply-form">
@@ -497,17 +510,19 @@
                       <img src={reply.author.avatar} alt="" loading="lazy" referrerpolicy="no-referrer" />
                     {/if}
                   </div>
+
                   <div class="comment-body">
                     <div class="comment-head">
                       <span class="comment-author">{reply.author.login}</span>
                       {#if reply.isOwn}
                         <span class="tag own-tag">вы</span>
                       {/if}
-                      <span class="meta dim">{timeAgo(reply.timestamp)}</span>
-                      {#if reply.isEdited}
-                        <span class="meta dim">изменён</span>
-                      {/if}
                     </div>
+
+                    <div class="comment-sub">{timeAgo(reply.timestamp)}</div>
+                    {#if reply.episode}
+                      <div class="comment-sub">На момент выхода {reply.episode} серии</div>
+                    {/if}
 
                     {#if editingId === reply.id}
                       <CommentComposer
@@ -541,38 +556,22 @@
                             <button class="linkbtn small" onclick={() => remove(reply)}>Удалить</button>
                           {/if}
                         {/if}
-                      </div>
 
-                      <div class="rating">
-                        <button
-                          class="vote-btn"
-                          class:active={reply.myVote === 1}
-                          onclick={() => voteFor(reply, 1)}
-                          aria-label="Понизить рейтинг"
-                        >
-                          <Icon name="chevron-down" size={15} />
-                        </button>
-                        <span
-                          class="vote-count"
-                          class:positive={reply.voteCount > 0}
-                          class:negative={reply.voteCount < 0}
-                        >{reply.voteCount}</span>
-                        <button
-                          class="vote-btn"
-                          class:active={reply.myVote === 2}
-                          onclick={() => voteFor(reply, 2)}
-                          aria-label="Повысить рейтинг"
-                        >
-                          <Icon name="chevron-up" size={15} />
-                        </button>
+                        {#if reply.isEdited}
+                          <span class="meta dim">изменён</span>
+                        {/if}
                       </div>
                     </div>
                   </div>
+
+                  {@render ratingFor(reply, false)}
                 </li>
               {/each}
             </ul>
           {/if}
         </div>
+
+        {@render ratingFor(comment)}
       </li>
     {/each}
   </ul>

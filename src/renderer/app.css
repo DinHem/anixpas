@@ -5296,8 +5296,10 @@ button.primary:hover:not(:disabled) {
 }
 
 .shot-image {
-  max-width: calc(94vw - 120px);
-  max-height: 86vh;
+  width: min(96vw, 1500px);
+  height: auto;
+  max-height: 92vh;
+  object-fit: contain;
   border-radius: var(--r-lg);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
   object-fit: contain;
@@ -5394,4 +5396,189 @@ button.primary:hover:not(:disabled) {
 .info-link:hover {
   color: var(--accent);
   text-decoration-color: currentColor;
+}
+
+/* ---------- универсальная карусель со стрелками ---------- */
+
+.carousel {
+  position: relative;
+}
+
+.carousel-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  padding-bottom: 2px;
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-pill);
+  background: var(--glass-2);
+  backdrop-filter: blur(var(--glass-blur-2));
+  color: var(--text);
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: var(--shadow-2);
+  transition: background 140ms;
+}
+
+.carousel-arrow:hover {
+  background: var(--panel-3);
+}
+
+.carousel-arrow.left {
+  left: 6px;
+}
+
+.carousel-arrow.left svg {
+  transform: rotate(180deg);
+}
+
+.carousel-arrow.right {
+  right: 6px;
+}
+
+/* Постер: клик открывает его в просмотрщике */
+.poster-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.poster-open img {
+  width: 100%;
+  display: block;
+  border-radius: var(--r-lg);
+}
+
+/* Лента кадров: без слайдбара, листается кнопками карусели */
+.covers-track {
+  gap: 10px;
+}
+
+.carousel-track.covers-track .cover-btn img {
+  height: 150px;
+}
+
+/* Нижняя часть карточки: оценки, списки, рекомендации и комментарии
+   на всю ширину контейнера, а не в правой колонке. */
+.release-wide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.release-wide .section-block {
+  margin-bottom: 20px;
+}
+
+/* Рекомендации в карусели: карточки одной ширины, без слайдбара */
+.reco-track {
+  gap: 12px;
+}
+
+.reco-track .reco-card {
+  width: 132px;
+}
+
+/* ---------- комментарии: вид как в оригинале ---------- */
+
+.comments-head-text h3 {
+  margin: 0;
+}
+
+.comments-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.comment {
+  align-items: flex-start;
+}
+
+.comment-body {
+  padding-right: 8px;
+}
+
+.comment-head {
+  margin-bottom: 1px;
+}
+
+.comment-author {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.comment-sub {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted-2);
+}
+
+.comment-text {
+  margin-top: 3px;
+  font-size: 13.5px;
+}
+
+.comment-rating {
+  flex: none;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 28px;
+}
+
+.comment-rating .vote-count {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.comment-actions {
+  margin-top: 6px;
+}
+
+/* «Показать N ответов» — плашка, как в оригинале */
+.replies-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  margin-left: -2px;
+  padding: 5px 11px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 140ms, color 140ms;
+}
+
+.replies-toggle:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
 }
