@@ -5956,3 +5956,13 @@ button.primary:hover:not(:disabled) {
   box-shadow: none;
   border-radius: 28px;
 }
+
+/* В просмотрщике блок картинки равен самой картинке (размер задаёт JS),
+   поэтому скругление видно по её краям. */
+.shot-image {
+  width: auto;
+  height: auto;
+  max-width: 96vw;
+  max-height: 92vh;
+  object-fit: fill;
+}

@@ -15,6 +15,24 @@
 
   let current = $state(start);
 
+  /** Размер картинки под экран: блок совпадает с изображением, поэтому скругление видно. */
+  let size = $state({ w: 0, h: 0 });
+
+  /** @param {Event & { currentTarget: HTMLImageElement }} event */
+  function fitImage(event) {
+    const img = event.currentTarget;
+    const maxW = window.innerWidth * 0.96;
+    const maxH = window.innerHeight * 0.92;
+    const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+    size = { w: Math.round(img.naturalWidth * scale), h: Math.round(img.naturalHeight * scale) };
+  }
+
+  // Смена кадра — пересчитываем размер под новый файл.
+  $effect(() => {
+    void current;
+    size = { w: 0, h: 0 };
+  });
+
   const total = $derived(shots.length);
 
   /** Листаем по кругу: с последнего кадра — на первый. */
@@ -66,7 +84,14 @@
       </button>
     {/if}
 
-    <img class="shot-image" src={shots[current]} alt="" referrerpolicy="no-referrer" />
+    <img
+      class="shot-image"
+      src={shots[current]}
+      alt=""
+      referrerpolicy="no-referrer"
+      style={size.w ? `width:${size.w}px;height:${size.h}px` : ''}
+      onload={fitImage}
+    />
 
     {#if total > 1}
       <button class="shot-nav next" onclick={next} aria-label="Следующий кадр" title="Вперёд">
